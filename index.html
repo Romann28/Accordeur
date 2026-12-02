@@ -1400,6 +1400,327 @@ const MICG=[
       explain:`C’était : <b>${seq.map(m=>noteName(m)+octave(m)).join(' · ')}</b>.`,key:'me:'+L.len,lb:'Micro : rejouer '+L.len+' note(s)'}; }}))}
 ];
 
+/* =====================================================================
+   LEÇONS DÉTAILLÉES (pour quelqu'un qui part de zéro)
+   ===================================================================== */
+const NN=()=>{const o={}; ['C','D','E','F','G','A','B'].forEach((k,i)=>{o[k]=nn(NT(i)); o[k+'s']=nn(NT(i,1)); o[k+'b']=nn(NT(i,-1));}); return o;};
+const hs=(lab,ms)=>`<span class="hear" data-seq="${ms.join(',')}">▶ ${lab}</span>`;      // notes l'une après l'autre
+const hh=(lab,ms)=>`<span class="hear" data-harm="${ms.join(',')}">▶ ${lab}</span>`;     // notes ensemble
+const hp=(lab,degs)=>`<span class="hear" data-prog="${degs.join(',')}">▶ ${lab}</span>`;  // progression en Do
+const hr=(lab,beats)=>`<span class="hear" data-rhy="${beats.join(',')}">▶ ${lab}</span>`;// rythme
+const step=(n,t)=>`<h3 style="font-size:16px;margin:18px 0 6px">Étape ${n} · ${t}</h3>`;
+const tryit=t=>`<div class="tip"><b>🎸 Essaie sur ta guitare</b><br>${t}</div>`;
+const keep=t=>`<div class="box"><b>À retenir</b><br>${t}</div>`;
+const CMAJ=[48,50,52,53,55,57,59,60];
+
+const LES={
+notes:()=>{const n=NN(); return `
+${step(1,'Une note, c’est quoi ?')}
+<p>Une <b>note</b>, c’est un son d’une hauteur précise : plus ou moins <b>grave</b> (bas) ou <b>aigu</b> (haut). Chaque corde de ta guitare, et chaque case de chaque corde, fait sonner une note.</p>
+${step(2,'Les 7 noms de notes')}
+<p>Il n’existe que 7 noms : <b>${LET_FR.join(' · ')}</b>. En anglais on écrit des lettres : <b>${LET_EN.join(' · ')}</b> (C = Do, D = Ré, E = Mi, F = Fa, G = Sol, A = La, B = Si).</p>
+<p>Après Si, on retombe sur Do, mais plus aigu. Ce Do aigu porte le même nom parce qu’il sonne « pareil, en plus haut » : on dit qu’il est à l’<b>octave</b>. ${hs('Écouter Do Ré Mi Fa Sol La Si Do',CMAJ)}</p>
+${step(3,'Le demi-ton et le ton : les distances entre notes')}
+<p>Le <b>demi-ton</b> est le plus petit écart possible entre deux notes. Sur la guitare, <b>1 demi-ton = 1 case</b>. Le <b>ton</b> = 2 demi-tons = <b>2 cases</b>.</p>
+${tryit(`Joue la corde 5 à vide (c’est un ${n.A}). Puis appuie case 1 : tu as monté d’un demi-ton. Puis case 2 : tu as monté d’un ton par rapport à la corde à vide.`)}
+${step(4,'Entre les 7 notes, les écarts ne sont pas tous pareils')}
+<div class="box" style="text-align:center;line-height:2">${n.C} <small>—1 ton—</small> ${n.D} <small>—1 ton—</small> ${n.E} <small style="color:var(--accent)">—½ ton—</small> ${n.F} <small>—1 ton—</small> ${n.G} <small>—1 ton—</small> ${n.A} <small>—1 ton—</small> ${n.B} <small style="color:var(--accent)">—½ ton—</small> ${n.C}</div>
+<p>Partout il y a 1 ton (2 cases)… <b>sauf entre ${n.E} et ${n.F}, et entre ${n.B} et ${n.C}</b> : seulement ½ ton (1 case).</p>
+${step(5,'Les notes « entre deux » : dièses et bémols')}
+<p>Quand deux notes sont à 1 ton, il reste une note au milieu. Elle n’a pas de nom à elle, on l’appelle par rapport à ses voisines :</p>
+<ul><li><b>♯ (dièse)</b> = « un demi-ton plus haut ». ${n.Cs} = ${n.C} monté d’une case.</li><li><b>♭ (bémol)</b> = « un demi-ton plus bas ». ${n.Db} = ${n.D} descendu d’une case.</li></ul>
+<p>${n.Cs} et ${n.Db} sont donc <b>la même case, le même son</b>, avec deux noms. Entre ${n.E} et ${n.F} il n’y a pas de place, donc pas de note au milieu.</p>
+<p>Au total : 7 notes naturelles + 5 notes entre deux = <b>12 notes</b>. Ensuite ça recommence à l’octave.</p>
+${tryit(`Sur la corde 5, de la case 0 à la case 12, dis le nom de chaque case : ${[45,46,47,48,49,50,51,52,53,54,55,56,57].map(m=>pcDual(m%12)).join(' · ')}. Case 12 = de nouveau ${n.A}, une octave plus haut.`)}
+${keep('12 notes en tout. 1 case = 1 demi-ton, 2 cases = 1 ton. Pas de note entre Mi–Fa ni entre Si–Do. ♯ = une case plus haut, ♭ = une case plus bas.')}`;},
+
+fret:()=>{const n=NN(); return `
+${step(1,'Les numéros des cordes')}
+<p>La <b>corde 6</b> est la plus grosse (le son le plus grave). La <b>corde 1</b> est la plus fine (la plus aiguë).</p>
+<p>Sur les schémas de l’appli, c’est comme une tablature : <b>la ligne du haut = corde 1</b> (fine), la ligne du bas = corde 6 (grosse). Les numéros en dessous sont les cases.</p>
+${step(2,'Les cordes « à vide »')}
+<p>Une corde « à vide », c’est une corde que tu grattes sans appuyer nulle part. De la 6 à la 1, elles font : <b>${OPEN_NAMES()}</b>.</p>
+<div class="box">Phrase pour s’en souvenir : <b>Mon Lapin Ronge Six Salades Mûres</b> (Mi La Ré Sol Si Mi).</div>
+${step(3,'Trouver n’importe quelle note : compter les cases')}
+<p>Chaque case monte d’un demi-ton. Donc : <b>nom de la corde à vide + on avance dans la suite des 12 notes, une case = une note</b>.</p>
+<p>Exemple, corde 6 case 3 : ${n.E} (à vide) → case 1 = ${n.F} → case 2 = ${pcDual(6)} → case 3 = <b>${n.G}</b>.</p>
+${fretSVG({frets:5,marks:[{s:6,f:0,t:noteName(40)},{s:6,f:1,t:noteName(41)},{s:6,f:3,t:noteName(43),c:'#5fd38d'}]})}
+${step(4,'La case 12 : tout recommence')}
+<p>La case 12 (les deux points sur le manche) donne la même note que la corde à vide, une octave plus haut. La case 13 = la case 1, la 15 = la 3, etc.</p>
+${step(5,'Deux raccourcis')}
+<ul><li><b>Case 5 d’une corde = la corde suivante (plus fine) à vide.</b> Corde 6 case 5 = ${n.A} = corde 5 à vide. Exception : sur la corde 3, c’est la <b>case 4</b>.</li>
+<li><b>Même note plus aiguë (octave)</b> : 2 cordes plus loin, 2 cases plus haut. Corde 6 case 3 (${n.G}) → corde 4 case 5 (${n.G} aigu). Si tu passes par la corde 2, c’est 3 cases plus haut.</li></ul>
+${step(6,'Comment l’apprendre sans y passer des mois')}
+<p>Commence par les <b>notes naturelles de la corde 6</b> (celles sans ♯ ni ♭) :</p>
+${fretSVG({marks:[[6,0],[6,1],[6,3],[6,5],[6,7],[6,8],[6,10],[6,12]].map(([s,f])=>({s,f,t:noteName(STD[s-1]+f).replace('♯','#')}))})}
+<p>Puis la corde 5 la semaine suivante, puis les autres. Les cordes 6 et 5 d’abord, parce que c’est là que tombent les notes qui donnent leur nom aux accords barrés.</p>
+${tryit('Choisis une note (par exemple Sol) et trouve-la sur les 6 cordes le plus vite possible. 2 minutes par jour suffisent.')}
+${keep('Corde à vide + nombre de cases = la note. Case 12 = on recommence. Case 5 = la corde suivante à vide (case 4 sur la corde 3).')}`;},
+
+iv:()=>{const n=NN(); return `
+${step(1,'Un intervalle, c’est quoi ?')}
+<p>Un <b>intervalle</b>, c’est la distance entre deux notes. On la mesure en <b>demi-tons</b>, donc en <b>cases sur une même corde</b>.</p>
+${tryit(`Corde 5 à vide (${n.A}), puis case 3 (${n.C}). Tu as monté de 3 cases : ces deux notes sont à <b>3 demi-tons</b> l’une de l’autre. C’est ça, un intervalle.`)}
+${step(2,'D’où viennent les noms : le chiffre')}
+<p>On aurait pu dire juste « 3 demi-tons », mais les musiciens utilisent des noms. Le nom a deux morceaux. Le premier, c’est un chiffre :</p>
+<p><b>On compte les noms de notes de la première à la deuxième, en comptant les deux.</b></p>
+<ul><li>${n.C} → ${n.D} : ${n.C}(1) ${n.D}(2) → 2 → une <b>seconde</b></li>
+<li>${n.C} → ${n.E} : ${n.C}(1) ${n.D}(2) ${n.E}(3) → 3 → une <b>tierce</b></li>
+<li>${n.C} → ${n.F} : 4 → une <b>quarte</b></li><li>${n.C} → ${n.G} : 5 → une <b>quinte</b></li><li>${n.C} → ${n.A} : 6 → une <b>sixte</b></li><li>${n.C} → ${n.B} : 7 → une <b>septième</b></li><li>${n.C} → ${n.C} aigu : 8 → une <b>octave</b> (« oct » = 8)</li></ul>
+${step(3,'Le deuxième mot : majeure, mineure ou juste')}
+<p>Problème : ${n.C} → ${n.E} et ${n.D} → ${n.F} sont toutes les deux des tierces (3 noms de notes), mais pas le même nombre de cases : ${n.C} → ${n.E} = 4 demi-tons, ${n.D} → ${n.F} = 3 demi-tons (à cause du ½ ton entre ${n.E} et ${n.F}).</p>
+<p>Alors on précise : la grande version s’appelle <b>majeure</b>, la petite (un demi-ton de moins) <b>mineure</b>.</p>
+<ul><li><b>Tierce majeure</b> = 4 demi-tons (son joyeux). ${hs('écouter',[48,52])}</li><li><b>Tierce mineure</b> = 3 demi-tons (son triste). ${hs('écouter',[48,51])}</li></ul>
+<p>La quarte, la quinte et l’octave n’ont qu’une version « normale » : on les appelle <b>justes</b>. Le <b>triton</b> (6 demi-tons) est pile entre la quarte et la quinte.</p>
+${step(4,'Le tableau complet')}
+<p>Sur ta guitare, pour entendre chaque intervalle : joue la <b>corde 5 à vide</b>, puis la case indiquée dans la colonne « Cases ».</p>
+${tbl(['Nom','Cases','Exemple','Écouter'],IV.slice(1,13).map(([st,d,nm])=>['<b>'+nm+'</b>',st,`${n.C} → ${nn(upN(NT(0),d,st))}`,`<span class="hear" data-iv="${st}">▶</span>`]))}
+${step(5,'Le reconnaître à l’oreille : une chanson par intervalle')}
+${tbl(['Intervalle','Comme le début de…'],[['Seconde majeure (2)','Frère Jacques'],['Tierce mineure (3)','Greensleeves'],['Tierce majeure (4)','Oh When the Saints'],['Quarte juste (5)','La Marseillaise (« Al-lons »)'],['Triton (6)','Les Simpson'],['Quinte juste (7)','Star Wars'],['Sixte majeure (9)','My Bonnie'],['Septième mineure (10)','Star Trek'],['Octave (12)','Over the Rainbow']])}
+${step(6,'Sur le manche, sans rester sur une corde')}
+<p>Depuis une note sur la corde 6 (ici ${n.G}, case 3) :</p>
+${fretSVG({frets:7,marks:[{s:6,f:3,t:noteName(43),c:'#ff6b5b'},{s:5,f:5,t:noteName(50)},{s:4,f:5,t:noteName(55),c:'#5fd38d'},{s:5,f:3,t:noteName(48),c:'#7ab8ff'}]})}
+<ul><li><span style="color:#f2a541">●</span> <b>Quinte</b> = corde voisine (plus fine), 2 cases plus haut. C’est la forme du <b>power chord</b> !</li><li><span style="color:#7ab8ff">●</span> <b>Quarte</b> = corde voisine, même case.</li><li><span style="color:#5fd38d">●</span> <b>Octave</b> = 2 cordes plus loin, 2 cases plus haut.</li></ul>
+${keep('Intervalle = écart entre 2 notes, compté en cases. Le chiffre = on compte les noms de notes (Do→Mi = 3 = tierce). Majeure = la grande version, mineure = un demi-ton de moins.')}`;},
+
+maj:()=>{const n=NN(), sc=scaleOf(NT(4)); return `
+${step(1,'Une gamme, c’est quoi ?')}
+<p>Parmi les 12 notes, on en choisit quelques-unes qui sonnent bien ensemble : c’est une <b>gamme</b>. On les range de la plus grave à la plus aiguë, en partant d’une note appelée la <b>tonique</b>. La tonique, c’est la « maison » : la note où la musique se repose, et qui donne son nom à la gamme (gamme de ${n.C}, gamme de ${n.G}…).</p>
+${step(2,'La gamme de Do majeur et sa recette')}
+<p>La plus simple : <b>${n.C} majeur</b> = les 7 notes naturelles, ${nj(scaleOf(NT(0)))}. ${hs('écouter',CMAJ)}</p>
+<p>Regarde les écarts entre chaque note (souviens-toi : pas de note entre ${n.E}–${n.F} et ${n.B}–${n.C}) :</p>
+<div class="box" style="text-align:center;line-height:2">${n.C} <small>+T</small> ${n.D} <small>+T</small> ${n.E} <small style="color:var(--accent)">+½</small> ${n.F} <small>+T</small> ${n.G} <small>+T</small> ${n.A} <small>+T</small> ${n.B} <small style="color:var(--accent)">+½</small> ${n.C}</div>
+<p>Cette suite <b>T T ½ T T T ½</b> (T = 1 ton = 2 cases, ½ = 1 case) est la <b>recette de toutes les gammes majeures</b>.</p>
+${step(3,'Appliquer la recette à une autre note')}
+<p>Gamme de <b>${n.G} majeur</b>, pas à pas : ${n.G} <small>+T</small> ${n.A} <small>+T</small> ${n.B} <small>+½</small> ${n.C} <small>+T</small> ${n.D} <small>+T</small> ${n.E} <small>+T</small> <b>${n.Fs}</b> <small>+½</small> ${n.G}.</p>
+<p>Pourquoi ${n.Fs} et pas ${n.F} ? Parce que ${n.E} + 1 ton = 2 cases plus haut = ${n.Fs} (${n.E}→${n.F} ne fait qu’une case). Le résultat : ${nj(sc)}.</p>
+${tryit(`Sur la corde 6, pars de la case 3 (${n.G}) et applique la recette en cases : +2 +2 +1 +2 +2 +2 +1. Tu joues les cases 3, 5, 7, 8, 10, 12, 14, 15. Ça sonne « do ré mi fa sol la si do » !`)}
+${step(4,'Les degrés : numéroter les notes')}
+<p>On donne un numéro à chaque note de la gamme, de 1 à 7 : c’est son <b>degré</b>. En ${n.C} majeur : 1 = ${n.C}, 2 = ${n.D}, 3 = ${n.E}, 4 = ${n.F}, 5 = ${n.G}, 6 = ${n.A}, 7 = ${n.B}.</p>
+<p>L’avantage : « le 5 » veut dire la même chose dans toutes les gammes (en ${n.G} majeur, le 5 c’est ${n.D}). C’est pour ça qu’on retrouve ces chiffres partout dans l’appli.</p>
+${step(5,'Pourquoi on écrit Fa♯ et pas Sol♭')}
+<p>Règle : dans une gamme, <b>chaque lettre apparaît une seule fois</b>. En ${n.G} majeur il y a déjà un ${n.G}, donc la 7e note s’écrit ${n.Fs} (même son que ${n.Gb}, mais une lettre différente).</p>
+${step(6,'Les altérations de chaque tonalité')}
+<p>Les « altérations » sont les ♯ ou ♭ dont une gamme a besoin pour respecter la recette :</p>
+${tbl(['Gamme','Altérations','Notes'],[NT(0),NT(4),NT(1),NT(5),NT(2),NT(3),NT(6,-1),NT(2,-1)].map(r=>[nn(r)+' majeur',sigOf(r),nj(scaleOf(r))]))}
+${keep('Gamme majeure = recette T T ½ T T T ½ à partir de la tonique. Degré = numéro de la note dans la gamme (1 à 7).')}`;},
+
+chords:()=>{const n=NN(); return `
+${step(1,'Un accord, c’est quoi ?')}
+<p>Un <b>accord</b>, ce sont plusieurs notes (au moins 3) jouées <b>en même temps</b>. Quand tu grattes un ${n.C} à la guitare, tu fais sonner en fait 3 notes : ${n.C}, ${n.E} et ${n.G} (certaines en double sur plusieurs cordes).</p>
+${step(2,'Comment on le construit')}
+<p>On part d’une note, la <b>fondamentale</b> (c’est elle qui donne le nom de l’accord). Puis on prend <b>une note sur deux</b> dans sa gamme majeure :</p>
+<div class="box" style="text-align:center"><b>${n.C}</b> <s style="opacity:.4">${n.D}</s> <b>${n.E}</b> <s style="opacity:.4">${n.F}</s> <b>${n.G}</b> → degrés <b>1, 3, 5</b></div>
+<p>« 1 3 5 » s’appelle la <b>formule</b> de l’accord : la fondamentale (1), la tierce (3) et la quinte (5). ${hh(`écouter ${n.C} majeur`,[48,52,55])}</p>
+${step(3,'Majeur ou mineur : une seule note change')}
+<ul><li><b>Accord majeur</b> : la 3 est à <b>4 demi-tons</b> de la fondamentale (tierce majeure). Son joyeux. ${hh(`${n.C} majeur`,[48,52,55])}</li>
+<li><b>Accord mineur</b> : la 3 est baissée d’une case, à <b>3 demi-tons</b> (tierce mineure). Son triste. On l’écrit <b>♭3</b> (« bémol 3 » = le 3 baissé). ${hh(`${n.C} mineur`,[48,51,55])}</li></ul>
+<p>La quinte, elle, ne bouge pas. Formule du mineur : <b>1 ♭3 5</b>. ${n.C} mineur = ${n.C}, ${n.Eb}, ${n.G}.</p>
+${tryit(`Joue un ${n.E} majeur ouvert (cases 0-2-2-1-0-0) puis un ${n.E} mineur (0-2-2-0-0-0). Tu n’enlèves qu’un doigt, sur la corde 3 : c’est la tierce qui passe de ${pcDual(8)} à ${n.G}. Écoute le passage du joyeux au triste.`)}
+${step(4,'Les autres accords : on change ou on ajoute une note')}
+${tbl(['Accord','Formule','En clair','En '+n.C,'Écouter'],[
+ ['Diminué','1 ♭3 ♭5','mineur + quinte baissée : tendu',nj(chNotes(NT(0),chB('dim'))),`<span class="hear" data-ch="dim">▶</span>`],
+ ['Augmenté','1 3 ♯5','majeur + quinte montée : étrange',nj(chNotes(NT(0),chB('aug'))),`<span class="hear" data-ch="aug">▶</span>`],
+ ['Sus2 / Sus4','1 2 5 / 1 4 5','la 3 est remplacée par la 2 ou la 4 : ni joyeux ni triste',nj(chNotes(NT(0),chB('sus4'))),`<span class="hear" data-ch="sus4">▶</span>`],
+ ['7','1 3 5 ♭7','majeur + la 7e note baissée : bluesy',nj(chNotes(NT(0),chB('7'))),`<span class="hear" data-ch="7">▶</span>`],
+ ['maj7','1 3 5 7','majeur + la 7e note : doux, jazzy',nj(chNotes(NT(0),chB('maj7'))),`<span class="hear" data-ch="maj7">▶</span>`],
+ ['m7','1 ♭3 5 ♭7','mineur + ♭7 : mélancolique',nj(chNotes(NT(0),chB('m7'))),`<span class="hear" data-ch="m7">▶</span>`]])}
+<p>Les chiffres se lisent toujours comme les degrés de la gamme majeure de la fondamentale. ♭ = baissé d’une case, ♯ = monté d’une case.</p>
+${step(5,'Et le power chord ?')}
+<p>Le <b>power chord</b> (écrit « 5 », ex. ${n.E}5) n’a que la 1 et la 5, pas de tierce. Comme c’est la tierce qui dit majeur ou mineur, il n’est <b>ni l’un ni l’autre</b> : c’est pour ça qu’il marche partout en rock.</p>
+${keep('Accord = 1 3 5 de la gamme de la fondamentale. Majeur = tierce de 4 demi-tons, mineur = 3 demi-tons (♭3). Les autres accords changent ou ajoutent une note à cette base.')}`;},
+
+harmony:()=>{const n=NN(), sc=scaleOf(NT(0)); const rows=sc.map((r,i)=>{const t=[0,2,4].map(k=>sc[(i+k)%7]); return [ROMAN[i],nj(t),QUAL[DIA[i]],'<b>'+nn(r)+chB(DIA[i]).sym+'</b>'];}); return `
+${step(1,'L’idée')}
+<p>Pourquoi certains accords « vont bien ensemble » ? Parce qu’ils sont construits avec <b>les notes d’une même gamme</b>. On va fabriquer ces accords nous-mêmes.</p>
+${step(2,'Un accord sur chaque note de la gamme')}
+<p>On prend la gamme de ${n.C} majeur (${nj(sc)}) et, sur chaque note, on empile <b>une note sur deux</b> (comme dans la leçon sur les accords), sans jamais sortir de la gamme :</p>
+${tbl(['N°','Notes','Type (on compte les demi-tons de la tierce)','Accord'],rows)}
+<p>Par exemple sur ${n.D} : ${n.D} → ${n.F} = 3 demi-tons (tierce mineure), donc ${n.D} <b>mineur</b>. Sur ${n.B} : ${n.B} → ${n.F} est encore plus serré, l’accord est <b>diminué</b>.</p>
+${step(3,'Les chiffres romains')}
+<p>On numérote ces 7 accords avec des chiffres romains : I, II, III, IV, V, VI, VII. On écrit en <b>majuscule</b> les majeurs, en <b>minuscule</b> les mineurs, et ° pour le diminué :</p>
+<div class="box" style="text-align:center;font-size:18px;font-weight:800">I · ii · iii · IV · V · vi · vii°</div>
+<p>Le plus fort : c’est <b>le même schéma dans toutes les gammes majeures</b>. En ${n.G} majeur : ${scaleOf(NT(4)).map((x,i)=>nn(x)+chB(DIA[i]).sym).join(' · ')}.</p>
+${step(4,'Le rôle de chaque accord')}
+<ul><li><b>I</b> = la maison. Quand on y arrive, ça sonne « fini ».</li><li><b>V</b> = la tension. Il donne envie de revenir au I. ${hp('écouter V → I',[4,0])}</li><li><b>IV</b> = on s’éloigne, ça s’ouvre. ${hp('écouter I → IV',[0,3])}</li><li><b>vi</b> = le côté triste de la gamme.</li></ul>
+${step(5,'Les progressions célèbres')}
+<p>Une <b>progression</b> = une suite d’accords qui tourne en boucle.</p>
+<ul><li><b>I – V – vi – IV</b> : des centaines de tubes pop. ${hp('écouter',[0,4,5,3])}</li><li><b>I – IV – V</b> : le blues et le rock. ${hp('écouter',[0,3,4,0])}</li><li><b>ii – V – I</b> : le jazz. ${hp('écouter',[1,4,0])}</li><li><b>vi – IV – I – V</b> : la même que la pop, qui démarre ailleurs. ${hp('écouter',[5,3,0,4])}</li></ul>
+${step(6,'À quoi ça te sert concrètement')}
+<ul><li><b>Trouver la tonalité d’un morceau</b> : s’il utilise ${n.G}, ${n.C}, ${n.D}, ${n.E}m → ce sont les I, IV, V, vi de ${n.G} majeur.</li><li><b>Transposer</b> (changer de tonalité) : I–V–vi–IV en ${n.C} = ${n.C} ${n.G} ${n.A}m ${n.F}. En ${n.G} = ${n.G} ${n.D} ${n.E}m ${n.C}.</li><li><b>Improviser</b> : sur ces accords, tu peux jouer la gamme de la tonalité.</li></ul>
+${keep('Accords d’une gamme majeure : I ii iii IV V vi vii° (maj, min, min, maj, maj, min, dim). I = maison, V = tension, IV = ouverture.')}`;},
+
+penta:()=>{const n=NN(); const pmA=[[1,0],[3,3],[4,5],[5,7],[7,10]].map(([d,s])=>upN(NT(5),d,s)); return `
+${step(1,'Une gamme de 5 notes')}
+<p>« Penta » veut dire cinq. La <b>pentatonique</b> est une gamme de 5 notes : on a retiré 2 notes d’une gamme de 7, les deux qui créent le plus de frottements. Résultat : <b>presque impossible de sonner faux</b>. C’est la gamme n°1 des solos rock et blues.</p>
+${step(2,'La penta mineure de La, pas à pas')}
+<p>La gamme de <b>${n.A} mineur</b> a les mêmes notes que ${n.C} majeur, mais commence sur ${n.A} : ${n.A} ${n.B} ${n.C} ${n.D} ${n.E} ${n.F} ${n.G}. On retire la 2e (${n.B}) et la 6e (${n.F}) :</p>
+<div class="box" style="text-align:center;font-size:18px;font-weight:800">${nj(pmA)}</div>
+<p>${hs('écouter',[57,60,62,64,67,69])} Sa formule <b>1 ♭3 4 5 ♭7</b> dit à quelle distance est chaque note de la tonique ${n.A} : ${n.C} = 3 demi-tons (tierce mineure, ♭3), ${n.D} = 5 (quarte, 4), ${n.E} = 7 (quinte, 5), ${n.G} = 10 (septième mineure, ♭7).</p>
+${step(3,'Sur la guitare : la « boîte » (position 1)')}
+${fretSVG({frets:9,marks:[[6,5],[6,8],[5,5],[5,7],[4,5],[4,7],[3,5],[3,7],[2,5],[2,8],[1,5],[1,8]].map(([s,f])=>({s,f,c:(STD[s-1]+f)%12===9?'#ff6b5b':'#f2a541',t:noteName(STD[s-1]+f).replace('♯','#')}))})}
+<p>2 notes par corde, entre les cases 5 et 8. Index sur la case 5, annulaire sur la 7, auriculaire sur la 8. Les points <span style="color:#ff6b5b">rouges</span> sont les ${n.A} (la tonique) : c’est là que tes phrases sonnent « finies ».</p>
+${tryit('Joue la boîte de la corde 6 à la corde 1 puis redescends, lentement au métronome (60 BPM, une note par clic). Puis cherche « backing track blues en La » sur YouTube et improvise avec ces notes.')}
+${step(4,'Jouer dans une autre tonalité')}
+<p>Le dessin ne change jamais, tu le déplaces : <b>la première note (corde 6) doit être la tonique</b>. Penta mineure de ${n.G} → la boîte commence case 3. De ${n.E} → case 0 ou 12.</p>
+${step(5,'La penta majeure et la gamme blues')}
+<ul><li><b>Penta majeure</b> = 1 2 3 5 6. ${n.C} penta majeure = ${nj([[1,0],[2,2],[3,4],[5,7],[6,9]].map(([d,s])=>upN(NT(0),d,s)))} : les mêmes notes que ${n.A} penta mineure ! Seule la maison change (on dit que ce sont des gammes <b>relatives</b>).</li>
+<li><b>Gamme blues</b> = penta mineure + la <b>♭5</b> (en ${n.A} : ${n.Eb}), la « blue note ». On ne s’arrête pas dessus, on passe par elle. ${hs('écouter',[57,60,62,63,64,67,69])}</li></ul>
+${keep('Penta mineure = 1 ♭3 4 5 ♭7. Une boîte de 2 notes par corde, à déplacer pour changer de tonalité (1re note sur la corde 6 = la tonique).')}`;},
+
+modes:()=>{const n=NN(); return `
+${step(1,'Rappel : gamme et tonique')}
+<p>Une gamme = un ensemble de notes. La <b>tonique</b> = la note « maison », celle où la musique se repose.</p>
+${step(2,'L’idée des modes')}
+<p>Prends les 7 notes de ${n.C} majeur. Si la musique tourne autour de ${n.C} (le morceau finit sur ${n.C}, l’accord principal est ${n.C}), tu entends ${n.C} majeur. ${hs(`écouter depuis ${n.C}`,CMAJ)}</p>
+<p>Maintenant garde <b>exactement les mêmes notes</b>, mais fais tourner la musique autour de ${n.D}. Ça ne sonne plus pareil : c’est <b>${n.D} dorien</b>. ${hs(`écouter depuis ${n.D}`,[50,52,53,55,57,59,60,62])}</p>
+<div class="box"><b>Gamme vs mode</b> : la <b>gamme</b>, ce sont les notes. Le <b>mode</b>, c’est quelle note sert de maison. Mêmes notes, autre maison = autre couleur.</div>
+${step(3,'7 notes → 7 modes')}
+${tbl(['Départ','Mode','Formule','Couleur','Écouter'],MODES.map((m,i)=>{const st=SCALES[['ion','dor','phr','lyd','mix','aeo','loc'][i]][1]; const r=CMAJ[i]; return [nn(NT(i)),'<b>'+m.n+'</b>',m.f,m.mood,`<span class="hear" data-seq="${st.map(x=>48+x).join(',')}">▶</span>`];}))}
+<p>Dans le tableau, les boutons ▶ jouent chaque mode depuis ${n.C}, pour bien entendre la différence de couleur.</p>
+${step(4,'La façon la plus simple de les retenir')}
+<p>Compare chaque mode à la gamme majeure ou mineure <b>de la même tonique</b> : il n’y a qu’<b>une note qui change</b>.</p>
+<ul><li><b>Mixolydien</b> = majeur avec la 7e note baissée d’une case (♭7). ${n.G} mixolydien = ${n.G} majeur avec ${n.F} au lieu de ${n.Fs}.</li>
+<li><b>Lydien</b> = majeur avec la 4e note montée d’une case (♯4).</li>
+<li><b>Dorien</b> = mineur avec la 6e note montée d’une case (6 majeure).</li>
+<li><b>Phrygien</b> = mineur avec la 2e note baissée d’une case (♭2).</li>
+<li><b>Ionien</b> = la gamme majeure elle-même. <b>Éolien</b> = la gamme mineure elle-même.</li></ul>
+${step(5,'Quand s’en servir')}
+<ul><li>Groove mineur funky ou latino (Santana) → <b>dorien</b>.</li><li>Rock ou blues sur des accords majeurs avec un 7 → <b>mixolydien</b>.</li><li>Ambiance rêveuse, musique de film → <b>lydien</b>.</li><li>Flamenco, metal → <b>phrygien</b>.</li></ul>
+${tryit(`Joue un ${n.A} mineur en boucle (ou une backing track « Am7 D7 »). Improvise d’abord avec ${n.A} mineur (avec ${n.F}), puis remplace chaque ${n.F} par ${pcDual(6)} : c’est ${n.A} dorien. Écoute la différence.`)}
+<p>Pour retenir l’ordre : <b>I</b>l <b>D</b>it <b>P</b>as <b>L</b>e <b>M</b>ême <b>É</b>tat <b>L</b>à (Ionien, Dorien, Phrygien, Lydien, Mixolydien, Éolien, Locrien).</p>
+${keep('Mode = mêmes notes qu’une gamme majeure, autre note comme maison. Chaque mode = majeur ou mineur avec une note qui change.')}`;},
+
+caged:()=>{const n=NN(); return `
+${step(1,'Les 5 accords ouverts')}
+<p>Un accord <b>ouvert</b> utilise des cordes à vide. Tu en connais 5 : <b>C, A, G, E, D</b> (${n.C}, ${n.A}, ${n.G}, ${n.E}, ${n.D}). Chacun a une <b>forme</b>, c’est-à-dire une position des doigts.</p>
+${step(2,'Le barré : déplacer une forme')}
+<p>Un <b>barré</b>, c’est poser l’index à plat sur toutes les cordes à la même case : il remplace le sillet (la petite barre blanche en haut du manche). Avec ça, tu peux faire glisser une forme d’accord ouvert n’importe où.</p>
+<p>Exemple avec la <b>forme de ${n.E}</b> (0-2-2-1-0-0) : joue-la avec majeur, annulaire et auriculaire, glisse-la de 5 cases et barre la case 5 avec l’index :</p>
+${fretSVG({frets:8,marks:[{s:6,f:5,c:'#ff6b5b',t:noteName(45)},{s:5,f:7,t:noteName(52)},{s:4,f:7,c:'#ff6b5b',t:noteName(57)},{s:3,f:6,t:noteName(61).replace('♯','#')},{s:2,f:5,t:noteName(64)},{s:1,f:5,c:'#ff6b5b',t:noteName(69)}]})}
+<p>Ça donne un <b>${n.A} majeur</b>. Le nom de l’accord = <b>la note sous l’index sur la corde 6</b> (points rouges = la fondamentale). Case 3 → ${n.G}, case 8 → ${n.C}.</p>
+${step(3,'Pareil avec la forme de La')}
+<p>Forme de ${n.A} (x-0-2-2-2-0) barrée : cette fois le nom = <b>la note sous l’index sur la corde 5</b>. Barré case 3 → ${n.C} majeur.</p>
+${step(4,'Les 5 formes s’enchaînent toujours dans le même ordre')}
+<p>Un même accord peut se jouer avec les 5 formes, à 5 endroits du manche. En montant, l’ordre est toujours <b>C → A → G → E → D</b>, puis ça recommence. Exemple avec ${n.C} :</p>
+${tbl(['Forme','Où','Fondamentale sur les cordes'],[['C','ouvert (cases 0 à 3)','5 et 2'],['A','barré case 3','5 et 3'],['G','cases 5 à 8','6, 3 et 1'],['E','barré case 8','6, 4 et 1'],['D','vers la case 10','4 et 2']])}
+<p>Chaque forme se « colle » à la suivante : elles partagent des notes. Repère toujours d’abord la fondamentale, c’est elle qui te dit où placer la forme.</p>
+${step(5,'Pourquoi c’est si utile')}
+<p>Autour de chaque forme d’accord se trouve une position de gamme (par exemple la boîte de la penta). Avec CAGED, tu vois le manche comme 5 zones reliées : tu peux jouer l’accord <b>et</b> improviser n’importe où, en visant les notes de l’accord.</p>
+${tryit(`Joue ${n.C} avec les 5 formes, de la plus basse à la plus haute, sans t’arrêter. Puis fais pareil avec ${n.G}.`)}
+${keep('Forme E barrée : nom = note de la corde 6 sous l’index. Forme A barrée : nom = note de la corde 5. Ordre en montant : C A G E D.')}`;},
+
+rythme:()=>{const n=NN(); return `
+${step(1,'Le temps et le tempo')}
+<p>Le <b>temps</b>, c’est la pulsation régulière de la musique : ce que tu tapes du pied sans y penser. Le <b>tempo</b> se mesure en <b>BPM</b> (battements par minute) : à 60 BPM, un temps par seconde ; à 120 BPM, deux par seconde.</p>
+${step(2,'La mesure')}
+<p>Les temps sont groupés par paquets, le plus souvent par 4 : on compte « <b>1</b> 2 3 4, <b>1</b> 2 3 4 ». Un paquet = une <b>mesure</b>. « <b>4/4</b> » veut dire 4 temps par mesure (rock, pop, quasiment tout). « <b>3/4</b> » = 3 temps (la valse).</p>
+${step(3,'Les durées de notes')}
+${tbl(['Nom','Dure','Combien par temps','On compte','Écouter'],[
+ ['Ronde','4 temps','¼ (une pour toute la mesure)','1 – – –',hr('▶',[4])],['Blanche','2 temps','½','1 – 3 –',hr('▶',[2,2])],['Noire','1 temps','1','1 2 3 4',hr('▶',[1,1,1,1])],
+ ['Croche','½ temps','2','1 et 2 et',hr('▶',[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5])],['Double-croche','¼ temps','4','1 i et a',hr('▶',Array(16).fill(0.25))],['Triolet de croches','⅓ temps','3','1 trip-let',hr('▶',Array(12).fill(1/3))]])}
+<p>Chaque figure dure la moitié de la précédente : ronde → blanche → noire → croche → double-croche. Le triolet est l’exception : 3 notes au lieu de 2 dans un temps.</p>
+${step(4,'Le point et les silences')}
+<ul><li>Un <b>point</b> après une note ajoute la moitié de sa durée. Noire pointée = 1 + ½ = 1,5 temps.</li><li>Un <b>silence</b>, c’est une durée où on ne joue pas, et il compte autant qu’une note. Le silence d’une noire s’appelle un <b>soupir</b>.</li></ul>
+${step(5,'Le 6/8')}
+<p>En <b>6/8</b>, on compte 6 croches par mesure, groupées en 2 paquets de 3 : « <b>1</b> 2 3 <b>4</b> 5 6 ». On sent 2 grands temps qui « balancent ». ${hr('écouter',[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5])}</p>
+${step(6,'Comment travailler le rythme')}
+<ul><li>Compte à voix haute en jouant (« 1 et 2 et… »).</li><li>Joue toujours au <b>métronome</b>, lentement d’abord : la régularité avant la vitesse.</li><li>Fais le <b>Défi timing</b> dans l’onglet Métronome pour mesurer ta précision.</li></ul>
+${keep('Ronde 4 · blanche 2 · noire 1 · croche ½ · double ¼ · triolet = 3 par temps. 4/4 = 4 temps par mesure. Le point ajoute la moitié.')}`;},
+
+tech:()=>`
+<p>Voici les techniques que tu croiseras dans les tablatures et les vidéos, avec comment les faire.</p>
+${step(1,'Palm mute vs mute main gauche')}
+<p><b>Palm mute</b> : pose le tranchant de ta main droite (côté petit doigt) sur les cordes, <b>juste à côté du chevalet</b>, et gratte. La note sonne encore (on entend bien un Mi, un Sol…) mais étouffée : « tchug tchug ». Si tu poses la main trop loin vers le manche, la note disparaît : recule vers le chevalet.</p>
+<p><b>Mute main gauche</b> : relâche la pression des doigts de la main gauche pour qu’ils touchent juste les cordes, sans appuyer. Plus aucune note, juste un « tchak » sec. Ça sert à faire des percussions entre les accords.</p>
+${step(2,'Hammer-on et pull-off (jouer sans gratter)')}
+<p><b>Hammer-on</b> : joue une note (ex. case 5), puis <b>frappe</b> fort un autre doigt sur une case plus haute (case 7) sans regratter : la 2e note sonne toute seule. Noté « h » dans les tablatures (5h7).</p>
+<p><b>Pull-off</b> : l’inverse. Les deux doigts posés (cases 5 et 7), joue la 7, puis retire le doigt en <b>tirant légèrement la corde</b> vers le bas : la case 5 sonne. Noté « p » (7p5).</p>
+<p>Enchaîner beaucoup de hammer-on et pull-off en grattant peu, c’est le <b>legato</b> : un son fluide et lié.</p>
+${step(3,'Slide, bend, vibrato')}
+<p><b>Slide</b> (« / » ou « \\ ») : joue une note et glisse le doigt jusqu’à une autre case en gardant la pression.</p>
+<p><b>Bend</b> (« b ») : pousse la corde vers le haut (ou tire-la vers le bas) pour faire monter la note. Un bend « 1 ton » doit atteindre le son de la case 2 cases plus loin : vérifie à l’oreille. Pousse avec 2 ou 3 doigts ensemble, pas un seul.</p>
+<p><b>Vibrato</b> (« ~ ») : sur une note tenue, fais de tout petits bends répétés et réguliers. C’est ce qui rend une note vivante et expressive.</p>
+${step(4,'Main droite')}
+<p><b>Aller-retour</b> (alternate picking) : alterne bas, haut, bas, haut à chaque note. C’est la base pour jouer vite et régulier.</p>
+<p><b>Sweep picking</b> : une note par corde sur plusieurs cordes, en un seul mouvement de médiator qui « balaie ». <b>Tapping</b> : frapper une note sur le manche avec un doigt de la main droite. <b>Hybrid picking</b> : médiator + doigts en même temps.</p>
+${step(5,'Les sons spéciaux')}
+<p><b>Harmonique naturelle</b> : effleure la corde pile au-dessus de la frette 12 (sans appuyer) et gratte : son de cloche. Marche aussi cases 7 et 5. <b>Pinch harmonic</b> : laisse le pouce frôler la corde juste après le médiator, la note « crie » (très utilisé en metal avec de la saturation).</p>
+${step(6,'Le reste du vocabulaire')}
+${tbl(['Mot','Ce que c’est'],TECH.slice(13).map(([a,b])=>['<b>'+a+'</b>',b]))}
+${keep('Palm mute = la note sonne, étouffée. Mute gauche = plus de note, juste « tchak ». h = hammer-on, p = pull-off, b = bend, ~ = vibrato, / = slide.')}`
+};
+THEORY.forEach(g=>{ if(LES[g.id]) g.lesson=LES[g.id]; });
+
+/* leçons d'oreille, plus détaillées */
+Object.assign(EARLES,{
+ ivE:()=>{const n=NN(); return `
+${step(1,'Ce que tu fais dans ce jeu')}
+<p>L’appli joue <b>deux notes</b>. Tu dois dire à quelle distance elles sont l’une de l’autre : c’est l’<b>intervalle</b>.</p>
+${step(2,'Rappel : comment on nomme un intervalle')}
+<p>On compte les cases entre les deux notes (= les demi-tons). Chaque écart a un nom :</p>
+${tbl(['Cases (demi-tons)','Nom','Écouter'],IV.slice(1,13).map(([st,,nm])=>[st,'<b>'+nm+'</b>',`<span class="hear" data-iv="${st}">▶</span>`]))}
+<p>Si les noms « tierce », « quinte »… ne te parlent pas, ouvre la leçon de théorie sur les intervalles : tout y est expliqué depuis le début.</p>
+${step(3,'Comment les reconnaître : une chanson par intervalle')}
+<p>Le truc de tous les musiciens : associer chaque intervalle au <b>début d’une chanson connue</b>. Quand tu entends les 2 notes, chante dans ta tête le début de chaque chanson et vois laquelle colle.</p>
+${tbl(['Intervalle','Début de…'],[['Seconde majeure','Frère Jacques'],['Tierce mineure','Greensleeves'],['Tierce majeure','Oh When the Saints'],['Quarte juste','La Marseillaise (« Al-lons »)'],['Triton','Les Simpson'],['Quinte juste','Star Wars'],['Sixte majeure','My Bonnie'],['Septième mineure','Star Trek'],['Octave','Over the Rainbow']])}
+${step(4,'Les niveaux')}
+<p>Montant = la 2e note est plus aiguë. Descendant = plus grave. « Ensemble » = les deux notes en même temps (le plus dur). Après chaque réponse, <b>touche les autres choix pour les écouter</b> : c’est comme ça que l’oreille apprend.</p>`;},
+ chE:()=>`
+${step(1,'Ce que tu fais dans ce jeu')}
+<p>L’appli joue un <b>accord</b> (plusieurs notes en même temps), d’abord note par note puis toutes ensemble. Tu dois dire de quel <b>type</b> il est.</p>
+${step(2,'La couleur de chaque accord')}
+${tbl(['Type','Ce que ça évoque','Écouter'],[['Majeur','joyeux, lumineux','<span class="hear" data-ch="maj">▶</span>'],['Mineur','triste, sérieux','<span class="hear" data-ch="min">▶</span>'],['Diminué','tendu, inquiétant','<span class="hear" data-ch="dim">▶</span>'],['Augmenté','étrange, suspense','<span class="hear" data-ch="aug">▶</span>'],['Sus2 / Sus4','en attente, ni joyeux ni triste','<span class="hear" data-ch="sus4">▶</span>'],['7','bluesy, veut bouger','<span class="hear" data-ch="7">▶</span>'],['Maj7','doux, jazzy, rêveur','<span class="hear" data-ch="maj7">▶</span>'],['m7','mélancolique mais cool','<span class="hear" data-ch="m7">▶</span>']])}
+${step(3,'Méthode')}
+<p>Pose-toi les questions dans l’ordre : 1) joyeux ou triste ? 2) stable ou tendu ? 3) est-ce qu’une 4e note ajoute une couleur (bluesy, jazzy) ? Si tu ne sais pas ce qui différencie ces accords, la leçon « Construire les accords » l’explique.</p>`,
+ degE:()=>`
+${step(1,'Les mots à connaître')}
+<p><b>Tonalité</b> : la gamme dans laquelle est la musique. <b>Tonique</b> : la note « maison » de cette gamme, là où la musique se repose. <b>Degré</b> : le numéro d’une note dans la gamme (1 = la tonique, puis 2, 3… jusqu’à 7).</p>
+${step(2,'Ce que tu fais dans ce jeu')}
+<p>D’abord 4 accords jouent pour installer la tonalité dans ton oreille. Puis <b>une note</b> sonne. Tu dois dire son degré : est-ce la maison (1), la 3e note de la gamme (3), la 5e (5)… ?</p>
+${step(3,'Chaque degré a une « sensation »')}
+<ul><li><b>1</b> : repos total, ça sonne fini.</li><li><b>5</b> : stable aussi, mais « suspendu ».</li><li><b>3</b> : colore, donne le côté joyeux.</li><li><b>7</b> : très tendu, veut monter vers le 1.</li><li><b>4</b> : veut descendre vers le 3.</li><li><b>2</b> et <b>6</b> : « en mouvement », veulent aller vers 1 et 5.</li></ul>
+${step(4,'Méthode infaillible')}
+<p>Chante (même dans ta tête) « do ré mi fa sol… » à partir de la tonique, jusqu’à tomber sur la note entendue. Le numéro où tu t’arrêtes = le degré. Les degrés avec ♭ ou ♯ (♭3, ♯4…) sont les notes entre deux, au niveau 4.</p>
+<p>Pour comprendre la gamme et les degrés : leçon « La gamme majeure ».</p>`,
+ melE:()=>`
+${step(1,'Ce que tu fais dans ce jeu')}
+<p>C’est une <b>dictée</b> : l’appli installe la tonalité, puis joue une petite mélodie (3 à 7 notes). Tu dois donner le <b>degré</b> de chaque note, dans l’ordre (le degré = le numéro de la note dans la gamme, 1 = la tonique).</p>
+${step(2,'Méthode')}
+<ul><li>Trouve d’abord la 1re note par rapport à la tonique (comme dans le jeu Degrés).</li><li>Pour chaque note suivante, demande-toi : ça <b>monte</b> ou ça <b>descend</b> ? Un <b>petit pas</b> (note voisine) ou un <b>saut</b> ?</li><li>Touche les chiffres avant de répondre : chacun joue sa note, compare avec ce que tu as entendu.</li></ul>
+<p>C’est exactement ce qu’on fait pour relever une mélodie à l’oreille.</p>`,
+ abs:()=>`
+${step(1,'Ce que tu fais dans ce jeu')}
+<p>L’appli joue <b>une seule note</b>, sans aucun repère, et tu dois dire laquelle c’est (${LET_FR.join(', ')}…). C’est l’« oreille absolue » : très rare naturellement, mais on peut s’en approcher.</p>
+${step(2,'Méthode')}
+<ul><li>Associe chaque note à un son que tu connais par cœur : ta corde de ${noteName(40)} grave à vide, ta corde de ${noteName(45)}, la première note d’un morceau que tu joues souvent.</li><li>Aux niveaux 1 et 2, utilise le bouton <b>« Note repère »</b> : il joue une note connue, puis tu calcules l’écart (c’est de l’oreille relative, et c’est déjà très utile).</li></ul>`,
+ scE:()=>`
+${step(1,'Ce que tu fais dans ce jeu')}
+<p>L’appli joue une <b>gamme</b> (une suite de notes de la tonique jusqu’à l’octave). Tu dois reconnaître laquelle, à sa « couleur ».</p>
+${step(2,'Les couleurs')}
+${tbl(['Gamme','Couleur','Le détail qui la trahit'],[['Majeure (ionien)','joyeuse, stable','3e note « haute »'],['Mineure (éolien)','triste','3e note « basse »'],['Penta majeure','country, simple','5 notes seulement'],['Penta mineure','rock, blues','5 notes, sonne « guitare »'],['Blues','penta mineure + une note « sale »','6 notes'],['Dorien','mineur mais lumineux','6e note haute'],['Phrygien','espagnol, metal','2e note collée à la 1re'],['Lydien','rêveur','4e note haute, étrange'],['Mixolydien','majeur rock','7e note basse'],['Locrien','instable, bizarre','très sombre']])}
+${step(3,'Méthode')}
+<p>Écoute d’abord la <b>3e note</b> : joyeuse (majeur) ou triste (mineur) ? Puis cherche la note qui « dépasse ». Les modes sont expliqués dans la leçon de théorie « Les modes ».</p>`,
+ progE:()=>`
+${step(1,'Les mots à connaître')}
+<p>Une <b>progression</b> = une suite d’accords. On les écrit en chiffres romains selon leur place dans la gamme : <b>I</b> = l’accord de la tonique (la maison), <b>IV</b> = celui construit sur la 4e note, <b>V</b> = sur la 5e, etc. Majuscule = majeur, minuscule = mineur.</p>
+${step(2,'Le rôle de chaque accord')}
+<ul><li><b>I</b> : repos. ${hp('écouter',[0])}</li><li><b>IV</b> : ça s’ouvre. ${hp('I → IV',[0,3])}</li><li><b>V</b> : tension, veut revenir au I. ${hp('V → I',[4,0])}</li><li><b>vi</b> : triste. ${hp('I → vi',[0,5])}</li><li><b>ii</b> : doux, prépare le V. ${hp('ii → V → I',[1,4,0])}</li></ul>
+${step(3,'Méthode')}
+<p>Suis la <b>note la plus grave</b> (la basse) : elle joue la fondamentale de chaque accord et dessine le chemin. Tout est expliqué dans la leçon « Harmonie & degrés ».</p>`,
+ micFind:()=>`
+${step(1,'Ce que tu fais dans ce jeu')}
+<p>L’appli te demande une note, tu la joues sur ta guitare, et elle écoute avec le micro pour vérifier.</p>
+${step(2,'Comment trouver la note')}
+<p>Pars d’une corde à vide que tu connais (${OPEN_NAMES()}) et compte les cases : 1 case = 1 demi-ton (voir la leçon « Le manche »). Une fois trouvée, joue-la bien fort et laisse-la sonner une seconde.</p>
+<p>Au niveau 3, tu dois la jouer sur une corde précise (entre les cases 0 et 12).</p>`,
+ micEcho:()=>`
+${step(1,'Ce que tu fais dans ce jeu')}
+<p>L’appli joue une ou plusieurs notes. Tu dois les retrouver sur ta guitare et les rejouer : le micro vérifie. C’est exactement l’exercice pour apprendre à <b>relever un morceau à l’oreille</b>.</p>
+${step(2,'Méthode')}
+<ul><li><b>Chante</b> la note entendue (même doucement) : ça la garde en mémoire.</li><li>Pose un doigt sur une corde et <b>glisse</b> de case en case jusqu’à entendre le même son. Si c’est trop grave ou trop aigu, change de corde.</li><li>Pour plusieurs notes : trouve la 1re, puis demande-toi si la suivante monte ou descend, et de combien de cases.</li></ul>`
+});
+
 [...EAR,...MICG].forEach(g=>{ if(EARLES[g.id]) g.lesson=EARLES[g.id]; });
 /* =====================================================================
    MOTEUR DE SESSION (quiz)
@@ -1724,8 +2045,12 @@ function bindGames(root){
 }
 function lessonSheet(g){ openSheet(g.icon+' '+g.name,body=>{ const rel=REL[g.id]&&THEORY.find(x=>x.id===REL[g.id]); body.innerHTML=`<div class="lesson">${g.lesson()}</div>${rel?`<button class="big sec sm" id="lrel" style="margin-top:6px">📚 Leçon de théorie : ${rel.name}</button>`:''}<a class="big sec sm" style="margin-top:10px;text-decoration:none" href="${ytURL(g.id)}" target="_blank" rel="noopener">🔎 Vidéos sur YouTube</a>${SES?'':'<button class="big" id="lgo" style="margin-top:10px">S’entraîner : niveau 1</button>'}`;
   if(rel) $('lrel').addEventListener('click',()=>lessonSheet(rel));
-  body.querySelectorAll('[data-iv]').forEach(b=>b.addEventListener('click',()=>hearIv(+b.dataset.iv)()));
-  body.querySelectorAll('[data-ch]').forEach(b=>b.addEventListener('click',()=>{const c=chB(b.dataset.ch); chord(c.iv.map(([,s])=>48+s),AT(),1.6,0.04);}));
+  body.querySelectorAll('[data-iv]').forEach(b=>b.addEventListener('click',()=>{stopAll(); hearIv(+b.dataset.iv)();}));
+  body.querySelectorAll('[data-ch]').forEach(b=>b.addEventListener('click',()=>{stopAll(); const c=chB(b.dataset.ch); chord(c.iv.map(([,s])=>48+s),AT(),1.6,0.04);}));
+  body.querySelectorAll('[data-seq]').forEach(b=>b.addEventListener('click',()=>{stopAll(); const t=AT(); b.dataset.seq.split(',').forEach((m,i)=>tone(+m,t+i*0.42,0.6,0.55));}));
+  body.querySelectorAll('[data-harm]').forEach(b=>b.addEventListener('click',()=>{stopAll(); chord(b.dataset.harm.split(',').map(Number),AT(),1.8,0.03);}));
+  body.querySelectorAll('[data-prog]').forEach(b=>b.addEventListener('click',()=>{stopAll(); playProg(b.dataset.prog.split(',').map(Number),48,AT());}));
+  body.querySelectorAll('[data-rhy]').forEach(b=>b.addEventListener('click',()=>{stopAll(); const t=AT(), bt=60/80; let x=0; for(let k=0;k<4;k++){ try{ blip(k?1050:1600,t+k*bt,0.04,0.3); }catch(e){} } x=4*bt; b.dataset.rhy.split(',').map(Number).forEach(d=>{tone(57,t+x,Math.max(0.15,d*bt*0.9),0.55); x+=d*bt;});}));
   const lg=$('lgo'); if(lg) lg.addEventListener('click',()=>startSession(g,0,false)); }); }
 function renderLearn(){ const v=$('v-learn');
   const done=THEORY.filter(g=>stars(g.id,0)>=1).length;
@@ -1781,7 +2106,7 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>show
 updDots();
 
 /* ---------- auto-update: compares with the online version, reloads if newer ---------- */
-const APP_VERSION='2026-12-02.2';
+const APP_VERSION='2026-12-02.3';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}); if(!r.ok) return;
