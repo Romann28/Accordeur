@@ -541,10 +541,19 @@ function onString(i){
 
 /* ---------- reference sound (Karplus-Strong) ---------- */
 function ensureCtx(){
-  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext; ctx=new AC();}
-  if(ctx.state==='suspended') ctx.resume();
+  if(ctx&&ctx.state==='closed') ctx=null;
+  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext; ctx=new AC(); try{resetAudioGraph();}catch(e){}}
+  // iPhone : après verrouillage ou passage en arrière-plan, le son passe en « interrupted » (pas seulement « suspended »)
+  if(ctx.state!=='running'){ try{ const p=ctx.resume(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
   return ctx;
 }
+/* Débloque le son à chaque toucher : relance le contexte audio, et le recrée s'il reste bloqué */
+function unlockAudio(){
+  try{ ensureCtx(); const b=ctx.createBuffer(1,1,22050), s=ctx.createBufferSource(); s.buffer=b; s.connect(ctx.destination); s.start(0); }catch(e){}
+  setTimeout(()=>{ try{ if(ctx&&ctx.state!=='running'&&!running&&!(typeof MIC!=='undefined'&&MIC.on)){ try{ctx.close();}catch(e){} ctx=null; ensureCtx(); } }catch(e){} },350);
+}
+document.addEventListener('pointerdown',unlockAudio,true);
+document.addEventListener('touchend',()=>{ if(ctx&&ctx.state!=='running') unlockAudio(); },true);
 function pluck(m){
   try{
     ensureCtx();
@@ -694,8 +703,8 @@ function stopMic(){
 }
 $('micBtn').addEventListener('click',()=>running?stopMic():startMic());
 document.addEventListener('visibilitychange',async()=>{
+  if(document.visibilityState==='visible'){ try{ctx&&ctx.resume().catch(()=>{});}catch(e){} }
   if(document.visibilityState==='visible'&&running){
-    try{ctx&&ctx.resume();}catch(e){}
     try{ if('wakeLock' in navigator) wakeLock=await navigator.wakeLock.request('screen'); }catch(e){}
   }
 });
@@ -925,6 +934,7 @@ function checkBadges(){ for(const [id,em,nm,ds,f] of BADGES){ let ok=false; try{
 
 /* ---------- audio ---------- */
 let MASTER=null; const ACTIVE=[]; const KS={};
+function resetAudioGraph(){ MASTER=null; ACTIVE.length=0; }
 function master(){ensureCtx(); if(!MASTER){const c=ctx.createDynamicsCompressor(); c.threshold.value=-14; c.ratio.value=6; c.connect(ctx.destination); MASTER=c;} return MASTER;}
 function setAudioMode(m){try{if(navigator.audioSession) navigator.audioSession.type=m==='rec'?'play-and-record':m==='play'?'playback':'auto';}catch(e){}}
 const AT=()=>{ensureCtx(); return ctx.currentTime+0.06;};
@@ -1378,7 +1388,7 @@ async function micOn(){ if(MIC.on) return true;
     await ctx.resume(); const src=ctx.createMediaStreamSource(MIC.stream); MIC.an=ctx.createAnalyser(); MIC.an.fftSize=4096; src.connect(MIC.an);
     MIC.buf=new Float32Array(4096); if(!nsdf||nsdf.length<4096) nsdf=new Float32Array(4096); MIC.on=true; micLoop(); return true;
   }catch(e){ return false; } }
-function micOff(){ MIC.on=false; cancelAnimationFrame(MIC.raf); if(MIC.stream) MIC.stream.getTracks().forEach(t=>t.stop()); MIC.stream=null; MIC.cb=null; MIC.live=null; }
+function micOff(){ const was=MIC.on; MIC.on=false; cancelAnimationFrame(MIC.raf); if(MIC.stream) MIC.stream.getTracks().forEach(t=>t.stop()); MIC.stream=null; MIC.cb=null; MIC.live=null; if(was) setAudioMode(TAB==='tuner'?'auto':'play'); }
 function micLoop(){ if(!MIC.on) return; MIC.raf=requestAnimationFrame(micLoop); const now=performance.now(); if(now<MIC.mute){MIC.cand=null; return;}
   MIC.an.getFloatTimeDomainData(MIC.buf); const f=detect(MIC.buf,ctx.sampleRate,false);
   if(f&&f>60&&f<1200){ const r=Math.round(f2m(f)); MIC.lastSig=now; if(r===MIC.cand) MIC.candN++; else {MIC.cand=r; MIC.candN=1;}
@@ -1734,7 +1744,7 @@ const MIX={id:'mix',icon:'🎲',name:'Mix du jour',kind:'mix',levels:[{n:'Mix',g
   let s=pool.reduce((a,b)=>a+b.w,0), r=Math.random()*s, c=pool[0]; for(const p of pool){r-=p.w; if(r<=0){c=p;break;}}
   const q=c.g.levels[c.li].gen(); q._kind=c.g.kind; q._gid=c.g.id; q._tag=c.g.icon+' '+c.g.name; return q; }}]};
 
-function startSession(game,li,sprint){
+function startSession(game,li,sprint){ ensureCtx();
   closeSheet(); if(running) stopMic(); metroStop(); stopAll();
   SES={g:game,li,sprint:!!sprint,i:0,n:sprint?1e9:(game.qn||10),ok:0,combo:0,maxCombo:0,xp:0,q:null,tEnd:sprint?Date.now()+60000:0};
   setAudioMode(game.kind==='mic'?'rec':'play');
@@ -2106,7 +2116,7 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>show
 updDots();
 
 /* ---------- auto-update: compares with the online version, reloads if newer ---------- */
-const APP_VERSION='2026-12-02.3';
+const APP_VERSION='2026-12-03.1';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}); if(!r.ok) return;
