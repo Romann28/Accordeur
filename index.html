@@ -1911,12 +1911,13 @@ let NOISE=null, TICK=null; const CLK=[];
 function trackClk(n,t){ CLK.push({n,t}); if(CLK.length>64){ const now=ctx.currentTime; while(CLK.length&&CLK[0].t<now-1) CLK.shift(); } }
 function stopClicks(){ const t=ctx?ctx.currentTime:0; while(CLK.length){ try{CLK.pop().n.stop(t);}catch(e){} } }
 function click(t,lvl){ const m=G.metro; try{
-  if(m.sound==='classique'){ // « toc » de métronome mécanique, petite cloche sur le 1
-    if(!TICK){TICK=ctx.createBuffer(1,Math.floor(ctx.sampleRate*0.018),ctx.sampleRate); const d=TICK.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,6);}
-    const v=lvl===2?1:lvl===1?0.85:0.4;
-    const s=ctx.createBufferSource(), f=ctx.createBiquadFilter(), g=ctx.createGain(); s.buffer=TICK; f.type='bandpass'; f.frequency.value=lvl===0?2600:3400; f.Q.value=1.6; g.gain.value=3*v; s.connect(f).connect(g).connect(master()); s.start(t); trackClk(s,t);
-    const o=ctx.createOscillator(), og=ctx.createGain(); o.type='sine'; o.frequency.value=lvl===2?2093:lvl===1?1661:1397; og.gain.setValueAtTime(0,t); og.gain.linearRampToValueAtTime((lvl===2?0.38:0.22)*v,t+0.002); og.gain.exponentialRampToValueAtTime(0.0008,t+(lvl===2?0.16:0.03)); o.connect(og).connect(master()); o.start(t); o.stop(t+0.2); trackClk(o,t);
-    return; }
+  if(m.sound==='classique'){ // bloc de bois (woodblock), le son des vrais métronomes : aigu sur le 1, plus grave sur les autres temps
+    if(!TICK){const n=Math.floor(ctx.sampleRate*0.0016); TICK=ctx.createBuffer(1,n,ctx.sampleRate); const d=TICK.getChannelData(0), h=n/2; for(let i=0;i<n;i++) d[i]=(i<h?1:-1)*Math.sin(Math.PI*((i%h)/h))*Math.pow(1-i/n,1.5);}
+    const v=lvl===2?1.25:lvl===1?0.8:0.4, f=lvl===2?1250:lvl===1?880:800;
+    const s=ctx.createBufferSource(); s.buffer=TICK; const out=ctx.createGain(); out.gain.value=v; out.connect(master());
+    [[1,60,40],[2.3,45,14],[4.1,30,6]].forEach(([k,q,g])=>{const bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=f*k; bp.Q.value=q; const gg=ctx.createGain(); gg.gain.value=g; s.connect(bp).connect(gg).connect(out);});
+    const hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=2000; const hg=ctx.createGain(); hg.gain.value=0.4; s.connect(hp).connect(hg).connect(out);
+    s.start(t); trackClk(s,t); return; }
   if(m.sound==='bois'){ if(!NOISE){NOISE=ctx.createBuffer(1,ctx.sampleRate*0.05,ctx.sampleRate); const d=NOISE.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,4);}
     const s=ctx.createBufferSource(), f=ctx.createBiquadFilter(), g=ctx.createGain(); s.buffer=NOISE; f.type='bandpass'; f.frequency.value=lvl===2?2600:lvl===1?1800:1300; f.Q.value=4; g.gain.value=lvl===2?2.2:lvl===1?1.5:0.6; s.connect(f).connect(g).connect(master()); s.start(t); trackClk(s,t); }
   else trackClk(blip(lvl===2?1600:lvl===1?1050:760,t,lvl?0.05:0.03,lvl===2?0.5:lvl===1?0.36:0.16,m.sound==='bip'?'sine':'square'),t);
@@ -1970,7 +1971,7 @@ function renderMetro(){ const m=G.metro, v=$('v-metro');
   <div class="sect">Défi timing</div>
   <div class="game"><div class="gh"><div class="gi">🎯</div><div class="gt"><b>Tape dans le temps</b><span>Tape l’écran pile sur le clic. L’appli mesure ta précision à la milliseconde.</span></div><div class="gs">${G.best.rhythm?'Record '+G.best.rhythm:''}</div></div>
     <div class="lvls">${TIMING.map((L,i)=>{const un=G.free||i===0||stars('timing',i-1)>=1, st=stars('timing',i); return `<button class="lv-b ${L.ultra?'ultra':''} ${un?'':'lock'}" data-tl="${i}">${un?(L.ultra?'ULTRA':i+1):'🔒'}<small>${[0,1,2].map(k=>`<span class="${k<st?'on':''}">★</span>`).join('')}</small></button>`;}).join('')}</div>
-    <div class="hint" style="text-align:left;margin-top:8px">${TIMING.map((L,i)=>`${L.ultra?'ULTRA':i+1} : ${L.n}`).join(' · ')}</div></div>
+    <div class="hint" style="text-align:left;margin-top:8px">${TIMING.map((L,i)=>`${L.ultra?'ULTRA':i+1} : ${L.n}`).join(' · ')}</div><div class="gact"><button id="mcal">⚙️ ${G.calib===undefined?'Calibrer (à faire une fois)':'Recalibrer · décalage '+Math.abs(G.calib)+' ms'}</button></div></div>
   <div class="card lesson" style="font-size:13.5px"><b>Comment travailler au métronome</b><ul style="margin:6px 0 0"><li>Trouve le tempo où tu joues <b>parfaitement</b> 4 fois de suite, puis +4 BPM.</li><li>Mets le clic sur les temps 2 et 4 (en divisant le tempo par 2) pour le groove.</li><li>Les <b>mesures muettes</b> révèlent si tu accélères : reviens pile sur le 1.</li></ul></div>`;
   const on=(id,f)=>{const e=$(id); e&&e.addEventListener('click',f);};
   on('mm5',()=>setBpm(m.bpm-5)); on('mp5',()=>setBpm(m.bpm+5)); on('mm1',()=>setBpm(m.bpm-1)); on('mp1',()=>setBpm(m.bpm+1)); on('mm10',()=>setBpm(m.bpm-10)); on('mp10',()=>setBpm(m.bpm+10)); on('mtap',tapTempo);
@@ -1980,39 +1981,59 @@ function renderMetro(){ const m=G.metro, v=$('v-metro');
   [['msub','sub',Number],['msnd','sound',String]].forEach(([id,k,T])=>$(id).addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; m[k]=T(b.dataset.v); saveG(); renderMetro();}));
   on('macc',()=>{m.accent=!m.accent; saveG(); renderMetro();}); on('mtr',()=>{m.tr.on=!m.tr.on; saveG(); renderMetro();}); on('mgap',()=>{m.gap.on=!m.gap.on; saveG(); renderMetro();});
   v.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',()=>{const [o,k]=b.dataset.a.split('.'); const lim={step:[1,20],every:[1,16],target:[40,300],play:[1,8],mute:[1,8]}[k]; m[o][k]=clamp(m[o][k]+ +b.dataset.d,lim[0],lim[1]); saveG(); renderMetro();}));
+  on('mcal',()=>startTiming('cal'));
   v.querySelectorAll('[data-tl]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.tl; if(!(G.free||i===0||stars('timing',i-1)>=1)){toast('Gagne 1 étoile au niveau précédent'); return;} startTiming(i);}));
   updMetroBtn();
 }
 const TIMING=[{n:'noires 70 BPM',bpm:70,sub:1,taps:16,click:'all'},{n:'noires 100 BPM',bpm:100,sub:1,taps:16,click:'all'},{n:'croches 90 BPM',bpm:90,sub:2,taps:24,click:'all'},
   {n:'clic coupé, 80 BPM',bpm:80,sub:1,taps:16,click:'intro'},{n:'contretemps 110 BPM, clic sur le 1',bpm:110,sub:1,off:true,taps:16,click:'one',ultra:true}];
-function startTiming(li){
-  if(running) stopMic(); metroStop(); stopClicks(); stopAll(); const L=TIMING[li]; ensureCtx(); setAudioMode('play');
+const CALIB={n:'calibrage',bpm:90,sub:1,taps:12,click:'all',cal:true};
+function startTiming(li,after){
+  if(G.calib===undefined&&li!=='cal'){ return startTiming('cal',li); }
+  if(running) stopMic(); metroStop(); stopClicks(); stopAll(); const L=li==='cal'?CALIB:TIMING[li]; ensureCtx(); setAudioMode('play');
   $('session').classList.remove('hidden'); document.body.classList.add('in-ses');
   const el=$('session');
+  const intro=L.cal?'<b>Calibrage (une seule fois)</b><small>Ton téléphone met un petit temps entre le moment où le son part et celui où ton doigt touche l’écran. Tape <b>pile sur les 12 clics</b> : l’appli mesure ce décalage et le retirera de tous tes scores.</small>'
+    :`Défi timing · ${L.ultra?'ULTRA':'niveau '+(li+1)}<small>${L.off?'Tape sur les « et » : exactement entre deux clics.':L.click==='intro'?'4 clics d’intro, puis silence : garde le tempo seul !':L.sub===2?'Tape 2 fois par clic (des croches), bien régulier.':'Tape pile sur chaque clic.'} ${L.taps} tapes.<br>Étoiles : ★ dès 60 · ★★ dès 75 · ★★★ dès 88. Une étoile débloque le niveau suivant.</small>`;
   el.innerHTML=`<div class="ses-in"><div class="ses-top"><button class="ses-x" id="tx">✕</button><div class="ses-bar"><i id="tbar" style="width:0%"></i></div><div class="ses-combo"></div></div>
-   <div class="ses-q">Défi timing · ${L.ultra?'ULTRA':'niveau '+(li+1)}<small>${L.off?'Tape sur les « et » : exactement entre deux clics.':L.click==='intro'?'4 clics d’intro, puis silence : garde le tempo seul !':L.sub===2?'Tape 2 fois par clic (des croches), bien régulier.':'Tape pile sur chaque clic.'} ${L.taps} tapes.<br>Étoiles : ★ dès 60 · ★★ dès 75 · ★★★ dès 88. Une étoile débloque le niveau suivant.</small></div>
+   <div class="ses-q">${intro}</div>
    <button class="tap" id="tpad">Prêt ?<br><small style="font-size:14px;color:var(--muted)">Touche pour démarrer</small></button><div class="mtime" id="tinfo"></div></div>`;
-  let started=false, done=false, exp=[], taps=[], t0p=0, t0a=0, lat=0, endT=0, chk=0;
+  let started=false, done=false, exp=[], taps=[], endT=0, chk=0, T0=0; const offs=[];
+  // décalage entre l'horloge audio et l'horloge de l'écran, mesuré sur ce qui sort vraiment du haut-parleur
+  const sampleOff=()=>{ try{ if(ctx.getOutputTimestamp){ const ts=ctx.getOutputTimestamp(); if(ts&&ts.performanceTime>0&&ts.contextTime>0){ offs.push(ts.performanceTime-ts.contextTime*1000); return; } } }catch(e){}
+    offs.push(performance.now()-ctx.currentTime*1000+(ctx.outputLatency||0)*1000); };
+  const offNow=()=>{ if(!offs.length) sampleOff(); const a=[...offs].sort((x,y)=>x-y); return a[Math.floor(a.length/2)]; };
+  const cal=()=>L.cal?0:(G.calib||0);
   $('tx').addEventListener('click',()=>{done=true; clearInterval(chk); stopClicks(); stopAll(); $('session').classList.add('hidden'); document.body.classList.remove('in-ses'); refreshViews();});
   const pad=$('tpad');
   pad.addEventListener('pointerdown',async ev=>{ ev.preventDefault(); if(done) return;
-    if(!started){ started=true; await ctx.resume(); const spb=60/L.bpm, T0=ctx.currentTime+0.6; t0p=performance.now(); t0a=ctx.currentTime; lat=(ctx.outputLatency||0)+(ctx.baseLatency||0);
+    const tp=(ev.timeStamp&&ev.timeStamp>1e3&&Math.abs(ev.timeStamp-performance.now())<1000)?ev.timeStamp:performance.now();
+    if(!started){ started=true; try{await ctx.resume();}catch(e){} const spb=60/L.bpm; T0=ctx.currentTime+0.6;
       for(let k=0;k<4;k++) click(T0+k*spb,k===0?2:1);
-      const S0=T0+4*spb, step=spb/L.sub; for(let k=0;k<L.taps;k++) exp.push(S0+k*step+(L.off?spb/2:0));
+      const S0=T0+4*spb, st=spb/L.sub; for(let k=0;k<L.taps;k++) exp.push(S0+k*st+(L.off?spb/2:0));
       const beatsN=Math.ceil(L.taps/L.sub)+(L.off?1:0); for(let k=0;k<beatsN;k++){ const t=S0+k*spb; if(L.click==='all'||(L.click==='one'&&k%4===0)) click(t,k%4===0?2:1); }
       endT=exp[exp.length-1]+spb*0.9; pad.innerHTML='1 · 2 · 3 · 4'; $('tinfo').textContent='Écoute les 4 clics d’intro…';
       setTimeout(()=>{ if(!done){ pad.innerHTML='TAPE !'; $('tinfo').textContent=''; } },(S0-ctx.currentTime)*1000-100);
-      chk=setInterval(()=>{ const now=t0a+(performance.now()-t0p)/1000; $('tbar').style.width=clamp((now-T0)/(endT-T0)*100,0,100)+'%'; if(now>endT){ clearInterval(chk); finish(); } },60);
+      chk=setInterval(()=>{ sampleOff(); const now=ctx.currentTime; $('tbar').style.width=clamp((now-T0)/(endT-T0)*100,0,100)+'%'; if(now>endT+0.15){ clearInterval(chk); finish(); } },60);
       return; }
-    const at=t0a+(performance.now()-t0p)/1000-lat; taps.push(at);
-    let best=1e9; for(const e of exp){ const dv=(at-e)*1000; if(Math.abs(dv)<Math.abs(best)) best=dv; }
-    pad.classList.remove('g','y','r'); pad.classList.add('fl',Math.abs(best)<30?'g':Math.abs(best)<65?'y':'r'); setTimeout(()=>pad.classList.remove('fl'),80);
+    taps.push(tp); const o=offNow();
+    let best=1e9; for(const e of exp){ const dv=tp-(e*1000+o)-cal(); if(Math.abs(dv)<Math.abs(best)) best=dv; }
+    pad.classList.remove('g','y','r'); pad.classList.add('fl',L.cal?'g':Math.abs(best)<30?'g':Math.abs(best)<65?'y':'r'); setTimeout(()=>pad.classList.remove('fl'),80);
   });
-  function finish(){ if(done) return; done=true; stopClicks(); const spb=60/L.bpm, half=spb/L.sub/2*1000; const devs=[]; let miss=0; const used=new Set();
-    for(const e of exp){ let bi=-1, bd=1e9; taps.forEach((t,i)=>{ if(used.has(i)) return; const d=(t-e)*1000; if(Math.abs(d)<Math.abs(bd)){bd=d;bi=i;} }); if(bi>=0&&Math.abs(bd)<half){ used.add(bi); devs.push(bd);} else miss++; }
+  function finish(){ if(done) return; done=true; stopClicks(); const spb=60/L.bpm, half=spb/L.sub/2*1000; const devs=[]; let miss=0; const used=new Set(); const o=offNow();
+    for(const e of exp){ let bi=-1, bd=1e9; taps.forEach((t,i)=>{ if(used.has(i)) return; const d=t-(e*1000+o)-cal(); if(Math.abs(d)<Math.abs(bd)){bd=d;bi=i;} }); if(bi>=0&&Math.abs(bd)<half){ used.add(bi); devs.push(bd);} else miss++; }
+    if(L.cal){ const ok=devs.length>=8; const a=[...devs].sort((x,y)=>x-y), med=ok?a[Math.floor(a.length/2)]:0, m0=devs.reduce((x,y)=>x+y,0)/(devs.length||1), sd0=devs.length>1?Math.sqrt(devs.reduce((x,y)=>x+(y-m0)**2,0)/devs.length):999;
+      const good=ok&&sd0<70; if(good){ G.calib=Math.round(clamp(med,-300,300)); saveG(); }
+      el.innerHTML=`<div class="ses-in"><div class="end"><div style="font-size:60px">${good?'✅':'🔁'}</div><h2>${good?'Calibrage terminé':'On recommence ?'}</h2>
+        <div class="sc">${good?`Décalage de ton téléphone : <b>${Math.abs(G.calib)} ms</b>. Il est maintenant retiré de tous tes scores.`:`Tes tapes étaient trop irrégulières (ou il en manquait) pour mesurer le décalage. Tape bien sur chaque clic, sans en sauter.`}</div>
+        <div class="btns">${good&&after!==undefined?`<button class="big" id="cgo">Lancer le défi →</button>`:''}<button class="big ${good&&after!==undefined?'sec':''}" id="cre">Refaire le calibrage</button><button class="big sec" id="cbk">Terminer</button></div></div></div>`;
+      const cg=$('cgo'); if(cg) cg.addEventListener('click',()=>startTiming(after));
+      $('cre').addEventListener('click',()=>startTiming('cal',after));
+      $('cbk').addEventListener('click',()=>{ $('session').classList.add('hidden'); document.body.classList.remove('in-ses'); refreshViews(); });
+      return; }
     const extra=Math.max(0,taps.length-used.size);
     const mean=devs.length?devs.reduce((a,b)=>a+b,0)/devs.length:0, sd=devs.length>1?Math.sqrt(devs.reduce((a,b)=>a+(b-mean)**2,0)/devs.length):99;
-    const score=clamp(Math.round(100-1.1*sd-0.45*Math.max(0,Math.abs(mean)-25)-7*miss-3*extra),0,100);
+    const score=clamp(Math.round(100-0.8*sd-0.4*Math.max(0,Math.abs(mean)-20)-6*miss-3*extra),0,100);
     const st=score>=88?3:score>=75?2:score>=60?1:0, key='timing:'+li, prev=G.stars[key]||0; if(st>prev) G.stars[key]=st;
     const d=today(); d.rhythmBest=Math.max(d.rhythmBest,score); const rec=score>(G.best['rhythm:'+li]||0); if(rec) G.best['rhythm:'+li]=score; G.best.rhythm=Math.max(G.best.rhythm||0,score);
     const xp=Math.round(score/4)+(st>prev?(st-prev)*10:0); addXP(xp); G.totals.sessions++; d.sessions++; checkQuests(); checkBadges(); saveG();
@@ -2020,10 +2041,10 @@ function startTiming(li){
     let svg=`<svg class="tchart" viewBox="0 0 ${W} ${H}"><rect x="${X(-30)}" y="10" width="${X(30)-X(-30)}" height="${H-34}" fill="rgba(95,211,141,.12)"/><line x1="${W/2}" y1="6" x2="${W/2}" y2="${H-22}" stroke="#f3ece4" stroke-width="2"/>`;
     devs.forEach((v,i)=>{ svg+=`<circle cx="${X(v)}" cy="${16+(i%8)*9}" r="5" fill="${Math.abs(v)<30?'#5fd38d':Math.abs(v)<65?'#f2c14e':'#ff6b5b'}"/>`; });
     svg+=`<line x1="${X(mean)}" y1="8" x2="${X(mean)}" y2="${H-22}" stroke="#f2a541" stroke-width="2" stroke-dasharray="4 3"/><text x="10" y="${H-6}" fill="#a3968a" font-size="11" font-weight="700">← en avance</text><text x="${W-10}" y="${H-6}" fill="#a3968a" font-size="11" text-anchor="end" font-weight="700">en retard →</text></svg>`;
-    const adv=Math.round(Math.abs(mean)), unlock=st>=1?(TIMING[li+1]&&prev===0?'<b>🔓 Niveau suivant débloqué !</b> ':''):`<b>Il faut 60 pour la 1re étoile et débloquer le niveau suivant</b> (tu as ${score}${miss?', dont '+miss+' tape'+(miss>1?'s':'')+' ratée'+(miss>1?'s':'')+' : −7 chacune':''}). `, tip=unlock+(sd>40?'Ta régularité est le point à travailler : baisse le tempo et concentre-toi sur chaque clic.':Math.abs(mean)>40?(mean<0?'Tu as tendance à te précipiter : détends-toi et attends le clic.':'Tu es un peu derrière le temps : anticipe légèrement.'):(st>=1?'Très propre, continue comme ça.':'Ton timing est bon : joue chaque temps sans en sauter.'));
+    const adv=Math.round(Math.abs(mean)), unlock=st>=1?(TIMING[li+1]&&prev===0?'<b>🔓 Niveau suivant débloqué !</b> ':''):`<b>Il faut 60 pour la 1re étoile et débloquer le niveau suivant</b> (tu as ${score}${miss?', dont '+miss+' tape'+(miss>1?'s':'')+' ratée'+(miss>1?'s':'')+' : −6 chacune':''}). `, tip=unlock+(sd>40?'Ta régularité est le point à travailler : baisse le tempo et concentre-toi sur chaque clic.':Math.abs(mean)>40?(mean<0?'Tu as tendance à te précipiter : détends-toi et attends le clic.':'Tu es un peu derrière le temps : anticipe légèrement.'):(st>=1?'Très propre, continue comme ça.':'Ton timing est bon : joue chaque temps sans en sauter.'));
     el.innerHTML=`<div class="ses-in"><div class="end"><div class="stars"><span>⭐</span><span>⭐</span><span>⭐</span></div><h2>Score ${score}</h2><div class="sc">${rec?'🏆 Nouveau record ! · ':''}${L.n}</div>
       <div class="tiles"><div class="tile"><b>±${Math.round(sd)}</b><span>ms d’écart</span></div><div class="tile"><b>${adv}</b><span>ms ${mean<0?'en avance':'en retard'}</span></div><div class="tile"><b>${miss}</b><span>raté${miss>1?'s':''}</span></div></div>
-      <div class="card" style="width:100%">${svg}</div><div class="sc" style="text-align:left">${tip}<br><small>Le délai du téléphone est déjà compensé au mieux ; un petit retard régulier peut venir de l’écran.</small></div>
+      <div class="card" style="width:100%">${svg}</div><div class="sc" style="text-align:left">${tip}<br><small>Le décalage de ton téléphone (${Math.abs(G.calib||0)} ms) est retiré. Si tous tes points sont décalés du même côté alors que tu tapes bien sur le son, refais le calibrage depuis l’onglet Métronome.</small></div>
       <div class="btns"><button class="big" id="tag">Rejouer</button>${TIMING[li+1]&&(G.free||st>=1||prev>=1)?'<button class="big sec" id="tnx">Niveau suivant →</button>':''}<button class="big sec" id="tbk">Terminer</button></div></div></div>`;
     const sp=el.querySelectorAll('.stars span'); for(let i=0;i<st;i++) setTimeout(()=>sp[i].classList.add('on'),300+i*350); if(st===3||rec) setTimeout(()=>confetti(70),1200);
     $('tag').addEventListener('click',()=>startTiming(li)); const nx=$('tnx'); if(nx) nx.addEventListener('click',()=>startTiming(li+1));
@@ -2116,7 +2137,7 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>show
 updDots();
 
 /* ---------- auto-update: compares with the online version, reloads if newer ---------- */
-const APP_VERSION='2026-12-03.1';
+const APP_VERSION='2026-12-03.2';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}); if(!r.ok) return;
