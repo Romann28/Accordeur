@@ -1070,7 +1070,7 @@ const GSTORE='accordeur-jeu-v1';
 const MSOUNDS_IDS=['digital','meca','bloc','bip','clave','cowbell','hihat','batterie'];
 const G0=()=>({xp:0,days:{},stars:{},best:{},items:{},acc:{},badges:{},totals:{ok:0,n:0,sessions:0,perfect:0,metroSec:0,mic:0},
   streak:{cur:0,best:0,last:null},goal:60,qdone:{},flags:{},sfx:true,free:false,
-  metro:{bpm:80,beats:4,sub:1,accent:true,sound:'bloc',tr:{on:false,step:4,every:4,target:140},gap:{on:false,play:2,mute:2}}});
+  metro:{bpm:80,beats:4,sub:1,accent:true,sound:'meca',tr:{on:false,step:4,every:4,target:140},gap:{on:false,play:2,mute:2}}});
 let G=G0();
 function loadG(j){try{const o=typeof j==='string'?JSON.parse(j):j; if(o&&typeof o.xp==='number'){const b=G0(); G=Object.assign(b,o); G.totals=Object.assign(b.totals,o.totals||{}); G.metro=Object.assign(b.metro,o.metro||{}); G.metro.tr=Object.assign(G0().metro.tr,G.metro.tr||{}); G.metro.gap=Object.assign(G0().metro.gap,G.metro.gap||{}); G.streak=Object.assign(b.streak,o.streak||{}); if(!o.mig1){G.mig1=true;} if(!MSOUNDS_IDS.includes(G.metro.sound)) G.metro.sound=({bois:'bloc',clic:'digital',bip:'bip'})[G.metro.sound]||'digital'; if(!Array.isArray(G.recent)) G.recent=[]; return true;}}catch(e){} return false;}
 loadG(localStorage.getItem(GSTORE));
@@ -2934,7 +2934,7 @@ function toneFX(m,t,dur,o={}){ try{ if(sampVoice(m,t,dur,o.v||0.55,o)) return; }
    VRAIS SONS (suite) : guitare électrique, basse, batterie, métronome
    ===================================================================== */
 const SAMPEL={}, SAMPBS={}, PERC={};
-const EL_M=[37,40,42,45,48,51,54,57,60,63,66,69,72,75,78,81,84], BS_M=[28,31,34,37,40,43,46,49,52,55], PERC_N=['kick','snare','hat','wbhi','wblo','sticks','cowbell','tamb'];
+const EL_M=[37,40,42,45,48,51,54,57,60,63,66,69,72,75,78,81,84], BS_M=[28,31,34,37,40,43,46,49,52,55], PERC_N=['tick','bell','kick','snare','hat','sticks','cowbell','tamb'];
 function decodeInto(url,store,key,norm){ return fetch(url).then(r=>{ if(!r.ok) throw new Error('http'); return r.arrayBuffer(); })
   .then(ab=>new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej)))
   .then(buf=>{ const d=buf.getChannelData(0); let pk=0; for(let k=0;k<d.length;k++){ const a=Math.abs(d[k]); if(a>pk) pk=a; } let on=0; for(let k=0;k<d.length;k++) if(Math.abs(d[k])>pk*0.06){ on=k; break; }
@@ -2967,13 +2967,13 @@ function toneFX(m,t,dur,o={}){ try{ if(sampVoice(m,t,dur,o.v||0.55,o,o.set)) ret
 function drum(kind,t,v=1){ const X=PERC[{k:'kick',s:'snare',h:'hat'}[kind]]; if(!X) return drumSynth(kind,t,v);
   try{ const s=ctx.createBufferSource(); s.buffer=X.b; const g=ctx.createGain(); g.gain.value=v*X.g*(kind==='h'?0.42:kind==='s'?0.8:1); s.connect(g).connect(master()); s.start(t,X.off); s.stop(t+0.8); ACTIVE.push(s); }catch(e){} }
 /* métronome : vrais sons enregistrés */
-MSOUNDS.length=0; MSOUNDS.push(['bloc','Bloc de bois'],['sticks','Baguettes'],['cowbell','Cloche'],['tamb','Tambourin'],['hihat','Charleston'],['batterie','Batterie'],['digital','Clic'],['bip','Bip']);
+MSOUNDS.length=0; MSOUNDS.push(['meca','Mécanique'],['sticks','Baguettes'],['cowbell','Cloche'],['tamb','Tambourin'],['hihat','Charleston'],['batterie','Batterie'],['digital','Clic'],['bip','Bip']);
 MSOUNDS_IDS.length=0; MSOUNDS.forEach(x=>MSOUNDS_IDS.push(x[0]));
-if(!G.mig2||!MSOUNDS_IDS.includes(G.metro.sound)){ G.metro.sound='bloc'; G.mig2=1; saveG(); }
+if(!G.mig3||!MSOUNDS_IDS.includes(G.metro.sound)){ G.metro.sound='meca'; G.mig2=1; G.mig3=1; saveG(); }
 function metroVoice(c,dest,t,lvl,type,track){
-  if(['bloc','sticks','cowbell','tamb','hihat','batterie'].includes(type)&&c===ctx){ const A=lvl===2, sub=lvl===0; let ok=false;
+  if(['meca','sticks','cowbell','tamb','hihat','batterie'].includes(type)&&c===ctx){ const A=lvl===2, sub=lvl===0; let ok=false;
     const play=(n,rate,v)=>{ const X=PERC[n]; if(!X) return; const s=c.createBufferSource(); s.buffer=X.b; s.playbackRate.value=rate; const g=c.createGain(); g.gain.value=v*X.g; s.connect(g).connect(dest); s.start(t,X.off); s.stop(t+0.9); track&&track(s,t); ok=true; };
-    if(type==='bloc') play(A?'wbhi':'wblo',sub?1.15:1,sub?0.45:A?1:0.85);
+    if(type==='meca'){ play('tick',sub?1.1:1,sub?0.4:A?1:0.85); if(A) play('bell',1,0.35); }
     else if(type==='batterie'){ if(A) play('kick',1,1); play('hat',1,sub?0.3:0.5); }
     else play({sticks:'sticks',cowbell:'cowbell',tamb:'tamb',hihat:'hat'}[type],A?1.19:sub?0.94:1,sub?0.4:A?1:0.72);
     if(ok) return; }
@@ -2986,7 +2986,7 @@ function jamStart(style,key,bpm,onBar){ jamStop(); ensureCtx(); setAudioMode('pl
   const strum=(ms,t,dur,sp,vol)=>ms.forEach((m,i)=>tone(m,t+i*sp,dur,vol,gt));
   const sch=()=>{ while(next<ctx.currentTime+0.2){ const ch=J.prog[bar%J.prog.length], X=G.jamMix;
       if(X.drums){ if(beat===0||beat===2) drum('k',next); if(beat===1||beat===3) drum('s',next,0.85); drum('h',next,0.9); drum('h',next+spb/2,0.55); }
-      if(X.click) metroVoice(ctx,master(),next,beat===0?2:1,G.metro.sound||'bloc',null);
+      if(X.click) metroVoice(ctx,master(),next,beat===0?2:1,G.metro.sound||'meca',null);
       const v=jamVoicing(key,ch), root=v[0], chordNotes=gt==='crunch'?[root,root+7,root+12]:v.slice(1);
       if(X.chords){ if(beat===0) strum(chordNotes,next,spb*1.8,gt==='crunch'?0.008:0.02,gt==='crunch'?0.42:0.3); if(beat===2) strum(chordNotes,next,spb*0.9,gt==='crunch'?0.006:0.014,gt==='crunch'?0.36:0.22); if(gt!=='ac'&&beat===3) strum(chordNotes,next+spb/2,spb*0.4,0.006,0.18); }
       if(X.bass){ const b=28+((key+ch[0]-4+120)%12); if(beat===0) tone(b,next,spb*1.7,0.75,'bass'); if(beat===2) tone(b,next,spb*0.9,0.65,'bass'); if(beat===3) tone(b+7,next+spb/2,spb*0.45,0.5,'bass'); }
@@ -2997,7 +2997,7 @@ function jamStart(style,key,bpm,onBar){ jamStop(); ensureCtx(); setAudioMode('pl
 const LICKTONE={l1:'crunch',l2:'crunch',l3:'crunch',l4:'clean',l5:'crunch',l6:'clean'};
 function exTone(){ const id=EXV&&EXV.id; return (G.exTone&&G.exTone[id])||(EXV&&EXV.kind==='lick'?LICKTONE[id]:'clean')||'clean'; }
 /* ---------- auto-update: compares with the online version, reloads if newer ---------- */
-const APP_VERSION='2026-12-07.3';
+const APP_VERSION='2026-12-07.4';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}); if(!r.ok) return;
