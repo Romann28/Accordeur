@@ -787,6 +787,7 @@ document.addEventListener('touchend',()=>{ if(ctx&&ctx.state!=='running') unlock
 function pluck(m){
   try{
     ensureCtx();
+    if(sampFor(m)){ tone(m,ctx.currentTime+0.02,2.4,0.75); muteUntil=performance.now()+2700; idle(); return; }
     const f=m2f(m), sr=ctx.sampleRate, N=Math.floor(sr/f), f0=sr/(N+0.5);
     const dur=2.6, len=Math.floor(sr*dur), b=ctx.createBuffer(1,len,sr), d=b.getChannelData(0);
     let p=0; for(let i=0;i<N;i++){p=p*0.55+(Math.random()*2-1)*0.45; d[i]=p;}
@@ -2868,7 +2869,7 @@ function settingsSheet(){ openSheet('⚙️ Réglages',body=>{ body.innerHTML=`<
    <div class="set"><span class="k">Sons des réponses</span><button class="toggle ${G.sfx?'on':''}" id="ssfx"></button></div>
    <div class="set"><span class="k">Mode libre<span>Tout le parcours débloqué</span></span><button class="toggle ${G.free?'on':''}" id="sfree"></button></div>
    <div class="row"><button class="btn2" id="gexp" style="flex:1">Copier ma sauvegarde</button></div><div class="row"><input class="inp" id="gimp" placeholder="Coller un code de sauvegarde"><button class="btn" id="gimpb">Importer</button></div>
-   <div class="note-s">La progression est enregistrée sur ce téléphone. Le code permet de la transférer (Safari ↔ icône d’écran d’accueil).</div>
+   <div class="note-s">La progression est enregistrée sur ce téléphone. Le code permet de la transférer (Safari ↔ icône d’écran d’accueil).</div><div class="note-s">Sons de guitare : notes enregistrées par l’University of Iowa Electronic Music Studios.</div>
    <button class="btn2" id="greset" style="color:var(--bad);width:100%;margin-top:12px">Remettre la progression à zéro</button>`;
   $('sname').addEventListener('change',e=>{ G.name=e.target.value.trim().slice(0,20); saveG(); refreshViews(); });
   $('sgoal').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; G.goal=+b.dataset.v; saveG(); settingsSheet(); refreshViews();});
@@ -2891,8 +2892,42 @@ function onboarding(){ if(G.onboarded) return; const o=document.createElement('d
 /* ---------- démarrage ---------- */
 (function bootV3(){ buildShell(); applyTheme(); applyFreeze(); weekXP(); showTab('home'); setTimeout(onboarding,300); setTimeout(flushFx,1200); })();
 
+/* =====================================================================
+   VRAIS SONS DE GUITARE : notes enregistrées (guitare acoustique,
+   University of Iowa Electronic Music Studios), une par demi-ton, D2 à D5
+   ===================================================================== */
+const SAMP={}, SAMP_LO=38, SAMP_HI=74; let sampLoading=false;
+function loadSamples(){ if(sampLoading) return; sampLoading=true; try{ ensureCtx(); }catch(e){ sampLoading=false; return; }
+  const order=[]; for(let m=SAMP_LO;m<=SAMP_HI;m++) order.push(m); order.sort((a,b)=>Math.abs(a-55)-Math.abs(b-55));
+  let i=0; const next=()=>{ if(i>=order.length) return; const m=order[i++];
+    fetch('samples/gtr/'+m+'.mp3').then(r=>{ if(!r.ok) throw new Error('http'); return r.arrayBuffer(); })
+      .then(ab=>new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej)))
+      .then(buf=>{ const d=buf.getChannelData(0); let pk=0; for(let k=0;k<d.length;k++){ const a=Math.abs(d[k]); if(a>pk) pk=a; } let on=0; for(let k=0;k<d.length;k++) if(Math.abs(d[k])>pk*0.06){ on=k; break; }
+        SAMP[m]={b:buf,off:Math.max(0,on/buf.sampleRate-0.003),g:0.78/(pk||1)}; })
+      .catch(()=>{}).finally(next); };
+  for(let k=0;k<4;k++) next(); }
+document.addEventListener('pointerdown',loadSamples,true);
+function sampFor(m){ if(SAMP[m]) return [SAMP[m],m]; if(m>SAMP_HI) return SAMP[SAMP_HI]?[SAMP[SAMP_HI],SAMP_HI]:null; if(m<SAMP_LO) return SAMP[SAMP_LO]?[SAMP[SAMP_LO],SAMP_LO]:null;
+  for(let d=1;d<=4;d++){ if(SAMP[m-d]) return [SAMP[m-d],m-d]; if(SAMP[m+d]) return [SAMP[m+d],m+d]; } return null; }
+function ksTone(m,t,dur=1.3,vol=0.55){ try{ const k=ksBuffer(m), s=ctx.createBufferSource(); s.buffer=k.b; s.playbackRate.value=k.r;
+  const g=ctx.createGain(); g.gain.setValueAtTime(vol,t); g.gain.setTargetAtTime(0.0001,t+dur,0.06); s.connect(g).connect(master()); s.start(t); s.stop(t+dur+0.5); ACTIVE.push(s);}catch(e){} }
+function sampVoice(m,t,dur,vol,fx){ const sp=sampFor(m); if(!sp) return false; const [X,ms]=sp, s=ctx.createBufferSource(); s.buffer=X.b; const r=Math.pow(2,(m-ms)/12)*(S.a4/440);
+  const up=Math.pow(2,((fx&&fx.bend)||2)/12);
+  if(fx&&fx.t==='b'){ s.playbackRate.setValueAtTime(r,t); s.playbackRate.linearRampToValueAtTime(r*up,t+Math.min(0.22,dur*0.5)); }
+  else if(fx&&fx.t==='r'){ s.playbackRate.setValueAtTime(r*Math.pow(2,2/12),t); s.playbackRate.linearRampToValueAtTime(r,t+Math.min(0.25,dur*0.6)); }
+  else s.playbackRate.value=r;
+  if(fx&&fx.t==='~'){ const l=ctx.createOscillator(), lg=ctx.createGain(); l.frequency.value=5.5; lg.gain.value=r*0.014; l.connect(lg).connect(s.playbackRate); l.start(t+0.12); l.stop(t+dur+0.4); }
+  const g=ctx.createGain(), v=vol*X.g*1.1; g.gain.setValueAtTime(v,t); g.gain.setTargetAtTime(0.0001,t+dur,0.1);
+  s.connect(g).connect(master()); s.start(t,X.off); s.stop(t+dur+0.7); ACTIVE.push(s); return true; }
+function tone(m,t,dur=1.3,vol=0.55){ try{ if(!sampVoice(m,t,dur,vol)) ksTone(m,t,dur,vol); }catch(e){} }
+function toneFX(m,t,dur,o={}){ try{ if(sampVoice(m,t,dur,o.v||0.55,o)) return; }catch(e){}
+  try{ const k=ksBuffer(m), s=ctx.createBufferSource(); s.buffer=k.b; const r=k.r, up=Math.pow(2,(o.bend||2)/12);
+  if(o.t==='b'){ s.playbackRate.setValueAtTime(r,t); s.playbackRate.linearRampToValueAtTime(r*up,t+Math.min(0.22,dur*0.5)); }
+  else if(o.t==='r'){ s.playbackRate.setValueAtTime(r*Math.pow(2,2/12),t); s.playbackRate.linearRampToValueAtTime(r,t+Math.min(0.25,dur*0.6)); }
+  else s.playbackRate.value=r;
+  const g=ctx.createGain(); g.gain.setValueAtTime(o.v||0.55,t); g.gain.setTargetAtTime(0.0001,t+dur,0.06); s.connect(g).connect(master()); s.start(t); s.stop(t+dur+0.5); ACTIVE.push(s); }catch(e){} }
 /* ---------- auto-update: compares with the online version, reloads if newer ---------- */
-const APP_VERSION='2026-12-07.1';
+const APP_VERSION='2026-12-07.2';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}); if(!r.ok) return;
