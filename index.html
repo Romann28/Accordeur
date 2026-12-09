@@ -3035,7 +3035,12 @@ function jamStart(style,key,bpm,onBar){ jamStop(); ensureCtx(); setAudioMode('pl
 const LICKTONE={l1:'crunch',l2:'crunch',l3:'crunch',l4:'clean',l5:'crunch',l6:'clean'};
 function exTone(){ const id=EXV&&EXV.id; return (G.exTone&&G.exTone[id])||(EXV&&EXV.kind==='lick'?LICKTONE[id]:'clean')||'clean'; }
 /* ---------- auto-update: compares with the online version, reloads if newer ---------- */
-const APP_VERSION='2026-12-09.3';
+/* Récupération unique de la sauvegarde de Roman (perdue en recréant le raccourci, 9 déc.) */
+(async()=>{ try{ if(localStorage.getItem('restored-1209')) return; if(G.xp>=8469) { localStorage.setItem('restored-1209','1'); return; }
+  const r=await fetch('restore.json?v=1',{cache:'no-store'}); if(!r.ok) return; const j=await r.text();
+  if(loadG(j)){ const s=JSON.stringify(G); localStorage.setItem(GSTORE,s); try{ await IDB2.set(s); }catch(e){} localStorage.setItem('restored-1209','1'); toast('Progression récupérée ✓'); setTimeout(()=>location.reload(),900); }
+}catch(e){} })();
+const APP_VERSION='2026-12-09.4';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}); if(!r.ok) return;
