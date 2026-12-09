@@ -2772,10 +2772,11 @@ function renderSeance(){ const v=$('v-seance'), s=seance(), firstLeft=s.steps.fi
     jam:['🎛️','Jam : '+JAM[s.steps[4].style].n,'Improvise 2 minutes sur la piste, avec la gamme indiquée.','3 min']};
   v.innerHTML=`<div class="top"><div class="me"><div class="hi"><b style="font-size:26px">Séance du jour</b><span>La routine des guitaristes qui progressent</span></div></div>${streakChip()}</div>
    <div class="card" style="font-size:13.5px;line-height:1.5"><b>Pourquoi cette routine ?</b><br><span class="mut">Les profs recommandent une pratique courte, régulière et ciblée : s’accorder, s’échauffer au métronome, apprendre une chose nouvelle, réviser, puis jouer pour le plaisir. 15-20 minutes par jour suffisent.</span></div>
-   ${s.steps.map((st,i)=>{ const d=D[st.k], done=!!s.done[st.k]; return `${i?'<div class="sline"></div>':''}<div class="sstep ${done?'done':''} ${firstLeft===st?'next':''}"><div class="n">${done?'✅':d[0]}</div><div class="t"><b>${d[1]}</b><span>${d[2]}</span><br><small>${d[3]}</small></div><button class="go" data-k="${st.k}">${done?'✓':'Go'}</button></div>`; }).join('')}
+   ${s.steps.map((st,i)=>{ const d=D[st.k], done=!!s.done[st.k]; return `${i?'<div class="sline"></div>':''}<div class="sstep ${done?'done':''} ${firstLeft===st?'next':''}"><div class="n">${done?'✅':d[0]}</div><div class="t"><b>${d[1]}</b><span>${d[2]}</span><br><small>${d[3]}</small></div>${st.k==='tune'&&!done?'<button class="go" id="tunedone" style="background:var(--ok);color:#06210f;margin-right:6px">✓ Fait</button>':''}<button class="go" data-k="${st.k}">${done?'✓':'Go'}</button></div>`; }).join('')}
    ${s.chest?'<div class="card" style="text-align:center">🎉 Séance terminée aujourd’hui. Reviens demain !</div>':'<div class="empty">Termine les 5 étapes pour ouvrir le coffre de la séance 🎁</div>'}`;
   bindTop(v);
-  v.querySelectorAll('.go').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.k;
+  const td=$('tunedone'); if(td) td.addEventListener('click',()=>{ seanceMark('tune'); toast('Guitare accordée ✓'); renderSeance(); });
+  v.querySelectorAll('.go[data-k]').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.k;
     if(k==='tune') showTab('tuner','seance');
     else if(k==='warm') openEx('ex',s.steps[1].ex,'seance',null,true);
     else if(k==='path'){ if(cn) startNode(cn); else { seanceMark('path'); renderSeance(); } }
@@ -3040,7 +3041,7 @@ function exTone(){ const id=EXV&&EXV.id; return (G.exTone&&G.exTone[id])||(EXV&&
   const r=await fetch('restore.json?v=1',{cache:'no-store'}); if(!r.ok) return; const j=await r.text();
   if(loadG(j)){ const s=JSON.stringify(G); localStorage.setItem(GSTORE,s); try{ await IDB2.set(s); }catch(e){} localStorage.setItem('restored-1209','1'); toast('Progression récupérée ✓'); setTimeout(()=>location.reload(),900); }
 }catch(e){} })();
-const APP_VERSION='2026-12-09.4';
+const APP_VERSION='2026-12-09.5';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}); if(!r.ok) return;
