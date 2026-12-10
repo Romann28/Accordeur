@@ -1455,20 +1455,20 @@ const THEORY=[
  <p>Utilité : tu sais d’avance quels accords marchent, tu transposes en 2 secondes, et en impro tu sais quelle gamme jouer.</p>`,
  levels:[
   {n:'Facile',gen(){ const t=rnd(2);
-    if(t===0){const r=pick([NT(0),NT(4)]), sc=scaleOf(r), i=rnd(7), a=nn(sc[i])+chB(DIA[i]).sym;
+    if(t===0){const r=pick([NT(0),NT(4)]), sc=scaleOf(r), i=1+rnd(6), a=nn(sc[i])+chB(DIA[i]).sym;
       return Q(`En <b>${nn(r)} majeur</b>, quel est l’accord <b>${ROMAN[i]}</b> ?`,a,sc.map((n,j)=>nn(n)+chB(DIA[j]).sym).concat([nn(sc[i])+(DIA[i]==='maj'?'m':'')]),{explain:`En ${nn(r)} : ${sc.map((n,j)=>ROMAN[j]+' = '+nn(n)+chB(DIA[j]).sym).join(', ')}.`,key:'h:deg'+i});}
     const i=rnd(7); return Q(`Dans une gamme majeure, l’accord du degré <b>${ROMAN[i].replace('°','')}</b> (${i+1}) est…`,QUAL[DIA[i]],['Majeur','Mineur','Diminué'],{explain:'I maj · ii min · iii min · IV maj · V maj · vi min · vii dim.',key:'h:q'+i,n:3,keepOrder:true}); }},
   {n:'Moyen',gen(){ const t=rnd(3), r=pick(KEYS_MID), sc=scaleOf(r);
-    if(t===0){const i=rnd(7), a=nn(sc[i])+chB(DIA[i]).sym; return Q(`En <b>${nn(r)} majeur</b>, quel est l’accord <b>${ROMAN[i]}</b> ?`,a,sc.map((n,j)=>nn(n)+chB(DIA[j]).sym).concat([nn(sc[i])+(DIA[i]==='maj'?'m':'')]),{explain:`En ${nn(r)} : ${sc.map((n,j)=>nn(n)+chB(DIA[j]).sym).join(' · ')}.`,key:'h:deg'+i});}
-    if(t===1){const i=rnd(7); return Q(`En <b>${nn(r)} majeur</b>, <b>${nn(sc[i])+chB(DIA[i]).sym}</b> est quel degré ?`,ROMAN[i],ROMAN,{explain:`En ${nn(r)} : ${sc.map((n,j)=>ROMAN[j]+' '+nn(n)+chB(DIA[j]).sym).join(' · ')}.`,key:'h:rev'+i});}
+    if(t===0){const i=1+rnd(6), a=nn(sc[i])+chB(DIA[i]).sym; return Q(`En <b>${nn(r)} majeur</b>, quel est l’accord <b>${ROMAN[i]}</b> ?`,a,sc.map((n,j)=>nn(n)+chB(DIA[j]).sym).concat([nn(sc[i])+(DIA[i]==='maj'?'m':'')]),{explain:`En ${nn(r)} : ${sc.map((n,j)=>nn(n)+chB(DIA[j]).sym).join(' · ')}.`,key:'h:deg'+i});}
+    if(t===1){const i=1+rnd(6); return Q(`En <b>${nn(r)} majeur</b>, <b>${nn(sc[i])+chB(DIA[i]).sym}</b> est quel degré ?`,ROMAN[i],ROMAN,{explain:`En ${nn(r)} : ${sc.map((n,j)=>ROMAN[j]+' '+nn(n)+chB(DIA[j]).sym).join(' · ')}.`,key:'h:rev'+i});}
     const F=[['Quel degré crée la tension qui veut revenir au I ?','V',['IV','vi','ii']],['Quel est le degré de la relative mineure ?','vi',['ii','iii','IV']],['La progression des centaines de tubes pop ?','I – V – vi – IV',['I – ii – iii – IV','IV – I – V – ii','I – iii – vii° – I']],['La progression typique du jazz ?','ii – V – I',['I – IV – V','vi – IV – I – V','I – vi – ii – iii']],['Le seul accord diminué de la gamme majeure ?','vii°',['ii','iii','vi']]];
     const f=pick(F); return Q(f[0],f[1],f[2],{explain:'I = maison, V = tension, IV = ouverture, vi = relative mineure.',key:'h:c'+F.indexOf(f)}); }},
   {n:'Difficile',gen(){ const t=rnd(3), r=pick(KEYS_ALL), sc=scaleOf(r), cn=i=>nn(sc[i])+chB(DIA[i]).sym;
-    if(t===0) return Q(`Dans quelle tonalité majeure trouve-t-on <b>${shuffle([cn(0),cn(3),cn(4)]).join(', ')}</b> ?`,nn(r),KEYS_ALL.filter(k=>npc(k)!==npc(r)).map(nn),{explain:`Ce sont les I, IV et V de ${nn(r)} majeur.`,key:'h:key'});
+    if(t===0) return Q(`Dans quelle tonalité majeure trouve-t-on <b>${shuffle([cn(0),cn(3),cn(4)]).join(', ')}</b> ?`,nn(r),[cn(3),cn(4),...shuffle(KEYS_ALL.filter(k=>npc(k)!==npc(r)).map(nn))],{keepOrder:true,explain:`Ce sont les I, IV et V de ${nn(r)} majeur : la tonalité, c’est le I. Piège : le IV et le V sont aussi dans la liste.`,key:'h:key'});
     if(t===1){const P=pick([[0,4,5,3],[0,3,4,0],[1,4,0],[5,3,0,4],[0,5,3,4]]), lab=P.map(i=>ROMAN[i]).join(' – '), ans=P.map(cn).join(' – ');
       const wr=[...shuffle(KEYS_ALL.filter(k=>npc(k)!==npc(r))).slice(0,3).map(k=>{const s2=scaleOf(k); return P.map(i=>nn(s2[i])+chB(DIA[i]).sym).join(' – ');}), P.map(i=>nn(sc[i])+(DIA[i]==='maj'?'m':DIA[i]==='min'?'':'')).join(' – ')];
       return Q(`Transpose <b>${lab}</b> en <b>${nn(r)}</b>`,ans,wr,{explain:`En ${nn(r)} : ${sc.map((n,j)=>ROMAN[j]+' '+cn(j)).join(' · ')}.`,key:'h:tr'});}
-    const i=rnd(7); return Q(`En <b>${nn(r)} majeur</b>, <b>${cn(i)}</b> est quel degré ?`,ROMAN[i],ROMAN,{explain:`En ${nn(r)} : ${sc.map((n,j)=>ROMAN[j]+' '+cn(j)).join(' · ')}.`,key:'h:rev'+i}); }}]},
+    const i=1+rnd(6); return Q(`En <b>${nn(r)} majeur</b>, <b>${cn(i)}</b> est quel degré ?`,ROMAN[i],ROMAN,{explain:`En ${nn(r)} : ${sc.map((n,j)=>ROMAN[j]+' '+cn(j)).join(' · ')}.`,key:'h:rev'+i}); }}]},
 /* 7 ---------------------------------------------------------------- */
 {id:'penta',icon:'🤘',name:'Pentatonique & blues',desc:'LA gamme du solo',kind:'theory',
  lesson:()=>`<p>La <b>pentatonique</b> a <b>5 notes</b>. C’est la gamme n°1 des solos rock et blues : tant que tu restes dedans (dans la bonne tonalité), rien ne sonne faux.</p>
@@ -1552,7 +1552,7 @@ const THEORY=[
   {n:'Moyen',gen(){ const F=[['Une <b>noire pointée</b> dure…','1,5 temps',['1 temps','2 temps','1,25 temps']],['Une <b>blanche pointée</b> dure…','3 temps',['2,5 temps','4 temps','2 temps']],['Une <b>croche pointée</b> dure…','¾ de temps',['½ temps','1 temps','⅓ de temps']],['Combien de doubles-croches dans une blanche ?','8',['4','6','16']],['À 60 BPM, une croche dure…','0,5 s',['1 s','0,25 s','0,33 s']],['À 60 BPM, une double-croche dure…','0,25 s',['0,5 s','0,125 s','0,33 s']],['En 6/8, combien de croches par mesure ?','6',['3','8','4']],['En 6/8, combien de grands temps ?','2',['3','6','4']],['Une valse est en…','3/4',['4/4','6/8','2/4']],['Combien de noires dans une ronde ?','4',['2','8','3']]];
     const f=pick(F); return Q(f[0],f[1],f[2],{explain:'Le point ajoute la moitié. 6/8 = 2 temps de 3 croches.',key:'r2:'+F.indexOf(f)}); }},
   {n:'Calcul pro',gen(){ const bpm=pick([60,80,90,100,120,140,150,160,180]), F=pick([['noire',1],['croche',0.5],['triolet de croches',1/3],['double-croche',0.25]]), ms=Math.round(60000/bpm*F[1]);
-    if(Math.random()<.7){ const wr=[1,0.5,1/3,0.25,2].filter(x=>x!==F[1]).map(x=>Math.round(60000/bpm*x)+' ms'); return Q(`À <b>${bpm} BPM</b>, une <b>${F[0]}</b> dure combien ?`,ms+' ms',wr,{explain:`1 temps = 60 000 / ${bpm} = ${Math.round(60000/bpm)} ms. × ${F[1]===1/3?'⅓':frn(F[1])} = ${ms} ms.`,key:'r3:ms'}); }
+    if(Math.random()<.7||F[1]===1){ const wr=[1,0.5,1/3,0.25,2].filter(x=>x!==F[1]).map(x=>Math.round(60000/bpm*x)+' ms'); return Q(`À <b>${bpm} BPM</b>, une <b>${F[0]}</b> dure combien ?`,ms+' ms',wr,{explain:`1 temps = 60 000 / ${bpm} = ${Math.round(60000/bpm)} ms. × ${F[1]===1/3?'⅓':frn(F[1])} = ${ms} ms.`,key:'r3:ms'}); }
     const per=F[1]===1/3?3:Math.round(1/F[1]), tot=bpm*per; return Q(`À <b>${bpm} BPM</b>, combien de <b>${F[0]}s</b> joues-tu en 1 minute ?`,String(tot),[bpm,bpm*2,bpm*3,bpm*4,bpm*6].filter(x=>x!==tot).map(String),{explain:`${bpm} temps × ${per} par temps = ${tot}.`,key:'r3:n'}); }}]},
 /* 11 --------------------------------------------------------------- */
 {id:'tech',icon:'✋',name:'Techniques & vocabulaire',desc:'Palm mute, legato, bends…',kind:'theory',
@@ -1617,10 +1617,11 @@ const EAR=[
       sx:mm,ref:L.ref?()=>{stopAll(); tone(57,AT(),1.4,0.6);}:null,preview:c=>{const p=[...Array(12).keys()].find(x=>pcDual(x)===c); if(p!==undefined) mk(mm-pc+p)();},
       explain:`C’était un <b>${pcDual(pc)}</b>.${L.ref?' (La note repère était un '+pcDual(9)+'.)':''}`,key:'abs:'+pc,lb:'Note absolue '+pcDual(pc)}; }}))},
 {id:'scE',icon:'🌈',name:'Gammes & modes',desc:'Reconnaître la couleur d’une gamme',kind:'ear',
- levels:[{n:'1',set:['maj','min']},{n:'2',set:['maj','min','pmaj','pmin','blues']},{n:'3',set:['ion','dor','phr','lyd','mix','aeo','loc']},{n:'ULTRA',set:['ion','dor','phr','lyd','mix','aeo','loc','harm','melo'],desc:true,once:true,ultra:true}]
+ levels:[{n:'1',set:['maj','min']},{n:'2',set:['maj','min','pmaj','pmin','blues'],mel:true},{n:'3',set:['ion','dor','phr','lyd','mix','aeo','loc']},{n:'ULTRA',set:['ion','dor','phr','lyd','mix','aeo','loc','harm','melo'],desc:true,once:true,ultra:true}]
   .map(L=>Object.assign(L,{gen(){ const id=pickW(L.set,x=>'esc:'+x), root=43+rnd(18), down=!!L.desc&&Math.random()<.5;
-    const mk=k=>()=>{stopAll(); let t=AT(); let s=SCALES[k][1]; if(down) s=[...s].reverse(); tone(root>=52?root-12:root,t,s.length*0.27+0.6,0.25); s.forEach((x,i)=>tone(root+x,t+i*0.27,0.5,0.55));};
-    return {type:'choice',prompt:`Quelle gamme ?<small>${down?'Jouée en descendant':'Jouée en montant'}, avec la tonique au grave</small>`,answer:SCALES[id][0],choices:L.set.map(k=>SCALES[k][0]),play:mk(id),once:L.once,cols:L.set.length>5?(L.set.length>8?3:2):2,
+    const MEL={}; const melOf=k=>MEL[k]||(MEL[k]=(()=>{ const oth=SCALES[k][1].slice(1,-1); const mid=shuffle(oth); while(mid.length<7) mid.splice(rnd(mid.length+1),0,pick(oth)); return [0,...mid,0]; /* toutes les notes de la gamme y sont */ })());
+    const mk=k=>()=>{stopAll(); let t=AT(); let s=L.mel?melOf(k):SCALES[k][1]; if(down) s=[...s].reverse(); tone(root>=52?root-12:root,t,s.length*0.27+0.6,0.25); s.forEach((x,i)=>tone(root+x,t+i*0.27,0.5,0.55));};
+    return {type:'choice',prompt:`Quelle gamme ?<small>${L.mel?'Une petite mélodie de 9 notes faite avec cette gamme (compter les notes ne sert à rien 😉)':(down?'Jouée en descendant':'Jouée en montant')+', avec la tonique au grave'}</small>`,answer:SCALES[id][0],choices:L.set.map(k=>SCALES[k][0]),play:mk(id),once:L.once,cols:L.set.length>5?(L.set.length>8?3:2):2,
       sx:root+'.'+down,preview:c=>{const k=Object.keys(SCALES).find(x=>SCALES[x][0]===c&&L.set.includes(x)); if(k) mk(k)();},explain:`C’était : <b>${SCALES[id][0]}</b>.`,key:'esc:'+id,lb:'Gamme '+SCALES[id][0]}; }}))},
 {id:'progE',icon:'🔁',name:'Progressions',desc:'Reconnaître une suite d’accords',kind:'ear',
  levels:[{n:'1',k:2,from:4},{n:'2',k:4,from:6},{n:'3',k:6,from:10},{n:'ULTRA',seq:true,once:true,ultra:true}]
@@ -1628,9 +1629,14 @@ const EAR=[
     if(L.seq){ const p=[0]; while(p.length<4){p.push(pick([1,2,3,4,5].filter(x=>x!==p[p.length-1])));}
       return {type:'seq',prompt:'Retrouve chaque accord<small>4 accords, le premier est le I</small>',seq:p.map(i=>ROMAN[i]),keys:ROMAN.slice(0,6),given:1,play:()=>{stopAll(); playProg(p,tonic,AT());},once:true,
         tap:d=>{const i=ROMAN.indexOf(d); if(i>=0){stopAll(); chord(degChord(tonic,i),AT(),0.9,0.02,0.34);}},explain:`C’était <b>${progLab(p)}</b>.`,key:'eprog:seq',lb:'Progressions ULTRA'}; }
-    const pool=shuffle(PROGS.slice(0,L.from)).slice(0,L.k), p=pickW(pool,x=>'eprog:'+progLab(x));
+    const p=pickW(PROGS.slice(0,L.from),x=>'eprog:'+progLab(x)), sim=x=>x.reduce((a,v,i)=>a+(v===p[i]?1:0),0);
+    // pièges : uniquement des suites avec le MÊME nombre d'accords, les plus ressemblantes d'abord
+    const same=shuffle(PROGS.filter(x=>x.length===p.length&&progLab(x)!==progLab(p))).sort((a,b)=>sim(b)-sim(a)); const opts=[p];
+    for(const x of same){ if(opts.length>=L.k) break; opts.push(x); }
+    let guard=0; while(opts.length<L.k&&guard++<60){ const v=[...p], i=rnd(v.length); v[i]=pick([0,1,2,3,4,5].filter(d=>d!==p[i]&&d!==v[i-1]&&d!==v[i+1])); if(!opts.some(o=>progLab(o)===progLab(v))) opts.push(v); }
+    const pool=shuffle(opts), byLab={}; pool.forEach(x=>byLab[progLab(x)]=x);
     return {type:'choice',prompt:'Quelle progression ?',answer:progLab(p),choices:pool.map(progLab),sx:tonic,play:()=>{stopAll(); playProg(p,tonic,AT());},cols:1,
-      preview:c=>{const x=PROGS.find(y=>progLab(y)===c); if(x){stopAll(); playProg(x,tonic,AT());}},explain:`C’était <b>${progLab(p)}</b>.`,key:'eprog:'+progLab(p),lb:'Progression '+progLab(p)}; }}))}
+      preview:c=>{const x=byLab[c]; if(x){stopAll(); playProg(x,tonic,AT());}},explain:`C’était <b>${progLab(p)}</b>.`,key:'eprog:'+progLab(p),lb:'Progression '+progLab(p)}; }}))}
 ];
 
 /* ---------- où apprendre : leçon liée + recherche YouTube ---------- */
@@ -3080,7 +3086,7 @@ function exTone(){ const id=EXV&&EXV.id; return (G.exTone&&G.exTone[id])||(EXV&&
   const r=await fetch('restore.json?v=1',{cache:'no-store'}); if(!r.ok) return; const j=await r.text();
   if(loadG(j)){ const s=JSON.stringify(G); localStorage.setItem(GSTORE,s); try{ await IDB2.set(s); }catch(e){} localStorage.setItem('restored-1209','1'); toast('Progression récupérée ✓'); setTimeout(()=>location.reload(),900); }
 }catch(e){} })();
-const APP_VERSION='2026-12-10.5';
+const APP_VERSION='2026-12-10.6';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}); if(!r.ok) return;
