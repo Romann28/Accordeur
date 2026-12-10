@@ -432,6 +432,10 @@ body.sub #subbar{display:flex}
 .ubanner span{font-size:12.5px;opacity:.88}
 .ubanner .p{font-weight:900;font-size:14px;background:rgba(0,0,0,.2);border-radius:12px;padding:6px 10px}
 .nodes{display:flex;flex-direction:column;align-items:center;gap:22px;padding:60px 0 18px}
+.gtb{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#1b1510;border:1.5px solid #ffb84d;font-size:12px;line-height:1;vertical-align:middle;flex:none;margin-left:6px}
+.node .gtb{position:absolute;top:-6px;right:-8px;margin:0;width:26px;height:26px;font-size:14px}
+.tool .gtb{position:absolute;top:10px;right:10px;margin:0}
+.legend-gt{font-size:12.5px;color:var(--muted);margin:2px 4px 8px}
 .nw{display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
 .nw.curw{margin-top:34px}
 .node{width:74px;height:70px;border-radius:50%;display:grid;place-items:center;font-size:30px;background:var(--uc);box-shadow:0 7px 0 color-mix(in srgb,var(--uc) 55%,#000);transition:transform .1s;position:relative}
@@ -776,7 +780,7 @@ let AUDIO_STALE=false;
 function micBusy(){ return !!(running||(typeof MIC!=='undefined'&&MIC&&MIC.on)); }
 function newCtx(){
   const AC=window.AudioContext||window.webkitAudioContext; const c=new AC(); ctx=c; AUDIO_STALE=false;
-  c.onstatechange=()=>{ if(c!==ctx) return; if(c.state==='running'){ c._ok=true; } else if(c._ok&&c.state!=='closed'){ AUDIO_STALE=true; } };
+  c.onstatechange=()=>{ if(c!==ctx) return; if(c.state==='running'){ c._ok=true; AUDIO_STALE=false; } else if(c._ok&&c.state!=='closed'){ if(!AUDIO_STALE) AUDIO_STALE=Date.now(); } };
   try{resetAudioGraph();}catch(e){} try{ if(typeof AMPN!=='undefined') AMPN=null; }catch(e){}
   return c;
 }
@@ -793,12 +797,12 @@ function audioRestarted(){
 }
 function rebuildCtx(){
   const old=ctx; ctx=null; try{ old&&old.close(); }catch(e){} newCtx();
-  try{ ctx.resume(); }catch(e){} setAudioMode('play'); audioRestarted();
+  try{ ctx.resume(); }catch(e){} audioRestarted();
 }
 /* Débloque le son à chaque toucher : relance le contexte audio, et le recrée s'il a été coupé (appel…) */
 function unlockAudio(){
   try{
-    if(ctx&&AUDIO_STALE&&!micBusy()) rebuildCtx();
+    if(ctx&&AUDIO_STALE&&ctx.state!=='running'&&Date.now()-AUDIO_STALE>1500&&!micBusy()) rebuildCtx();
     ensureCtx(); const b=ctx.createBuffer(1,1,22050), s=ctx.createBufferSource(); s.buffer=b; s.connect(ctx.destination); s.start(0);
   }catch(e){}
   setTimeout(()=>{ try{ if(ctx&&ctx.state!=='running'&&!micBusy()) rebuildCtx(); }catch(e){} },350);
@@ -1201,7 +1205,7 @@ function checkBadges(){ for(const [id,em,nm,ds,f] of BADGES){ let ok=false; try{
 let MASTER=null; const ACTIVE=[]; const KS={};
 function resetAudioGraph(){ MASTER=null; ACTIVE.length=0; }
 function master(){ensureCtx(); if(!MASTER){const c=ctx.createDynamicsCompressor(); c.threshold.value=-14; c.ratio.value=6; c.connect(ctx.destination); MASTER=c;} return MASTER;}
-function setAudioMode(m){try{if(navigator.audioSession) navigator.audioSession.type=m==='rec'?'play-and-record':m==='play'?'playback':'auto';}catch(e){}}
+function setAudioMode(m){try{if(navigator.audioSession){ const t=m==='rec'?'play-and-record':m==='play'?'playback':'auto'; if(navigator.audioSession.type!==t) navigator.audioSession.type=t; }}catch(e){}}
 const AT=()=>{ensureCtx(); return ctx.currentTime+0.06;};
 function ksBuffer(m){const key=m+'@'+S.a4; if(KS[key]) return KS[key];
   const f=m2f(m), sr=ctx.sampleRate, N=Math.max(2,Math.floor(sr/f)), f0=sr/(N+0.5), dur=2.2, len=Math.floor(sr*dur), b=ctx.createBuffer(1,len,sr), d=b.getChannelData(0);
@@ -2349,7 +2353,7 @@ function gameCard(g){ const un=gameUnlocked(g), tot=g.levels.length*3, got=g.lev
   let nextI=g.levels.findIndex((L,i)=>lvlUnlocked(g,i)&&stars(g.id,i)<1);
   const lv=g.levels.map((L,i)=>{const u=lvlUnlocked(g,i)&&un, st=stars(g.id,i); return `<button class="lv-b ${L.ultra?'ultra':''} ${u?'':'lock'} ${i===nextI&&u?'next':''}" data-g="${g.id}" data-l="${i}">${u?(L.ultra?'ULTRA':(L.n&&L.n.length>2?L.n:i+1)):'🔒'}<small>${[0,1,2].map(k=>`<span class="${k<st?'on':''}">★</span>`).join('')}</small></button>`;}).join('');
   const best=G.best['sprint:'+g.id];
-  return `<div class="game ${un?'':'locked'}"><div class="gh"><div class="gi">${un?g.icon:'🔒'}</div><div class="gt"><b>${g.name}</b><span>${un?g.desc:'Termine la leçon précédente (1 étoile au niveau 1)'}</span></div><div class="gs">★ ${got}/${tot}</div></div>
+  return `<div class="game ${un?'':'locked'}"><div class="gh"><div class="gi">${un?g.icon:'🔒'}</div><div class="gt"><b>${g.name}${g.kind==='mic'?GTB:''}</b><span>${un?g.desc:'Termine la leçon précédente (1 étoile au niveau 1)'}</span></div><div class="gs">★ ${got}/${tot}</div></div>
    <div class="lvls">${lv}</div><div class="gact">${g.lesson?`<button data-les="${g.id}">📖 Leçon</button>`:''}${g.kind!=='mic'?`<button data-spr="${g.id}" ${stars(g.id,0)>=1||G.free?'':'disabled'}>⚡ Sprint 60 s${best?' · '+best:''}</button>`:''}</div></div>`; }
 function bindGames(root){
   root.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>{const g=ALLG().find(x=>x.id===b.dataset.g), li=+b.dataset.l; if(!lvlUnlocked(g,li)||!gameUnlocked(g)){toast(gameUnlocked(g)?'Gagne 1 étoile au niveau précédent':'Valide d’abord la leçon précédente'); return;} startSession(g,li,false);}));
@@ -2506,6 +2510,10 @@ function nodeDone(n){
     default: return !!G.nd[n.id]; } }
 function curIndex(){ const i=NODES.findIndex(n=>!nodeDone(n)); return i<0?NODES.length:i; }
 const nodeUnlocked=n=>G.free||NODES.indexOf(n)<=curIndex()||nodeDone(n);
+/* 🎸 = il faut la guitare dans les mains ; sinon faisable au lit */
+const GTR_T=['mic','ex','lick','jam'];
+function needsGtr(n){ return !!n&&GTR_T.includes(n.t); }
+const GTB='<span class="gtb" title="Guitare nécessaire">🎸</span>';
 function nodeInfo(n){ const g=n.a&&gameById(n.a);
   switch(n.t){
     case 'lesson': return {e:'📖',t:'Leçon · '+g.name,s:'Cartes courtes + 3 questions de vérification'};
@@ -2692,13 +2700,13 @@ function renderHome(){ const v=$('v-home'), d=today(), pct=Math.min(1,d.xp/G.goa
   v.innerHTML=`<div class="top"><div class="me">${avatarRing()}<div class="hi"><b>${hello}${G.name?' '+esc(G.name):''} 👋</b><span>${titleOf(lvlInfo().L)[1]}</span></div></div>${streakChip()}${gemChip()}</div>
   <div class="hero ${all?'done':''}"><small>${all?'SÉANCE TERMINÉE':'TA SÉANCE DU JOUR'}</small><h2>${all?'Bravo, c’est fait ! 🎉':nd?'On continue ?':'Prêt à jouer ?'}</h2><p>${all?'Reviens demain pour garder ta flamme. Tu peux encore pratiquer librement.':`${s.steps.length} étapes · environ ${s.steps.length*4} min · accorder, s’échauffer, apprendre, réviser, jouer`}</p>
    <div class="hsteps">${s.steps.map(st=>`<i class="${s.done[st.k]?'on':''}"></i>`).join('')}</div><button class="hbtn" id="hgo">${all?'Voir la séance':nd?'Continuer ▶':'Commencer ▶'}</button></div>
-  ${cn?`<button class="card cont" id="hnode" style="--uc:${cn.u.c}"><div class="ico">${nodeInfo(cn).e}</div><div class="tx"><small>UNITÉ ${cn.ui+1} · ${cn.u.name.toUpperCase()}</small><b>${nodeInfo(cn).t}</b><span>${nodeInfo(cn).s}</span><div class="ubar"><i style="width:${unitProgress(cn.u).d/unitProgress(cn.u).t*100}%"></i></div></div><div class="arrow">›</div></button>`:'<div class="card">🏆 Tu as terminé tout le parcours !</div>'}
+  ${cn?`<button class="card cont" id="hnode" style="--uc:${cn.u.c}"><div class="ico">${nodeInfo(cn).e}</div><div class="tx"><small>UNITÉ ${cn.ui+1} · ${cn.u.name.toUpperCase()}</small><b>${nodeInfo(cn).t}${needsGtr(cn)?GTB:''}</b><span>${nodeInfo(cn).s}</span><div class="ubar"><i style="width:${unitProgress(cn.u).d/unitProgress(cn.u).t*100}%"></i></div></div><div class="arrow">›</div></button>`:'<div class="card">🏆 Tu as terminé tout le parcours !</div>'}
   <div class="card rowc"><div class="goalring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="var(--surface2)" stroke-width="7"/><circle cx="32" cy="32" r="27" fill="none" stroke="${pct>=1?'var(--ok)':'var(--accent)'}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg><b>${pct>=1?'✓':Math.round(pct*100)+'%'}</b></div><div style="flex:1"><b style="font-size:16px">Objectif du jour</b><div class="mut" style="font-size:13px;margin-top:2px">${d.xp} / ${G.goal} XP · ${Math.round((d.sec||0)/60)} min de pratique</div><div class="mut" style="font-size:12px;margin-top:4px">${(G.boost||0)>Date.now()?'⚡ Double XP actif':pct>=1?'Flamme gagnée pour aujourd’hui 🔥':'Atteins l’objectif pour garder ta flamme'}</div></div></div>
   ${wn.length?`<button class="card cont" id="hrev" style="--uc:#7a8cff"><div class="ico">🔧</div><div class="tx"><small>RÉVISION</small><b>${wn.length} compétence${wn.length>1?'s':''} à réviser</b><span>Le cerveau oublie : une petite révision les remet à neuf.</span></div><div class="arrow">›</div></button>`:''}
   ${questsCard()}
   <button class="card league" id="hlg" style="--lc:${lg.L[3]};text-align:left;width:100%"><div class="lb">${lg.L[2]}</div><div style="flex:1"><b>Ligue ${lg.L[1]}</b><br><span>${wk} XP cette semaine${lg.next?` · encore ${lg.next[0]-wk} XP pour ${lg.next[1]}`:' · ligue maximale !'}</span><div class="ubar" style="--uc:${lg.L[3]}"><i style="width:${lg.next?Math.min(100,(wk-lg.L[0])/(lg.next[0]-lg.L[0])*100):100}%"></i></div></div></button>
   <div class="sect">Lick du jour</div>
-  <button class="excard" id="hlick"><div class="e">${L.e}</div><div class="t"><b>${L.n}</b><span>${L.desc.slice(0,70)}…</span></div><div class="r">${G.ex[lick]&&G.ex[lick].best?`<b>${G.ex[lick].best}</b><span>BPM</span>`:'<b>▶</b>'}</div></button>
+  <button class="excard" id="hlick"><div class="e">${L.e}</div><div class="t"><b>${L.n}${GTB}</b><span>${L.desc.slice(0,70)}…</span></div><div class="r">${G.ex[lick]&&G.ex[lick].best?`<b>${G.ex[lick].best}</b><span>BPM</span>`:'<b>▶</b>'}</div></button>
   <div class="card tipc"><div class="e">${tip[0]}</div><div><b>Le conseil du jour</b><br>${tip[1]}</div></div>`;
   bindTop(v); $('hgo').addEventListener('click',()=>showTab('seance')); const hn=$('hnode'); if(hn) hn.addEventListener('click',()=>nodeSheet(cn));
   const hr=$('hrev'); if(hr) hr.addEventListener('click',startReview); $('hlg').addEventListener('click',leagueSheet); $('hlick').addEventListener('click',()=>openEx('lick',lick,'home'));
@@ -2709,17 +2717,17 @@ function leagueSheet(){ openSheet('🏆 Ligues',body=>{ const wk=weekXP(), lg=le
 /* ---------- PARCOURS ---------- */
 function renderPath(){ const v=$('v-path'), ci=curIndex();
   v.innerHTML=`<div class="top"><div class="me"><div class="hi"><b style="font-size:26px">Parcours</b><span>${NODES.filter(nodeDone).length}/${NODES.length} étapes · 8 unités</span></div></div>${streakChip()}${gemChip()}</div>
-   <button class="libbtn" id="plib">📚 Bibliothèque : toutes les leçons et tous les jeux <span>›</span></button>
+   <div class="legend-gt">🎸 = guitare en main · sans 🎸 = faisable sans guitare (au lit 🛏️)</div><button class="libbtn" id="plib">📚 Bibliothèque : toutes les leçons et tous les jeux <span>›</span></button>
    ${UNITS.map((u,ui)=>{ const p=unitProgress(u); return `<div class="unit" style="--uc:${u.c}"><div class="ubanner"><div class="e">${u.e}</div><div class="t"><small>UNITÉ ${ui+1}</small><b>${u.name}</b><span>${u.desc}</span></div><div class="p">${p.d}/${p.t}</div></div>
      <div class="nodes">${u.nodes.map((n,i)=>{ const gi=NODES.indexOf(n), done=nodeDone(n), cur=gi===ci, un=nodeUnlocked(n), weak=done&&REVT.includes(n.t)&&n.t!=='lesson'&&nodeStrength(n)<0.5, inf=nodeInfo(n), x=Math.round(Math.sin(i*0.85)*72);
-       return `<div class="nw ${cur?'curw':''}" style="transform:translateX(${x}px)">${cur?'<div class="bubble">COMMENCER</div>':''}<button class="node ${n.t==='chest'?'chest':''} ${n.t==='boss'?'big':''} ${done?(weak?'done weak':'done'):un?'':'lock'} ${cur?'cur':''}" data-n="${gi}"><span>${un||done?inf.e:'🔒'}</span></button><div class="nlabel">${inf.t}</div></div>`; }).join('')}</div></div>`; }).join('')}
+       return `<div class="nw ${cur?'curw':''}" style="transform:translateX(${x}px)">${cur?'<div class="bubble">COMMENCER</div>':''}<button class="node ${n.t==='chest'?'chest':''} ${n.t==='boss'?'big':''} ${done?(weak?'done weak':'done'):un?'':'lock'} ${cur?'cur':''}" data-n="${gi}"><span>${un||done?inf.e:'🔒'}</span>${needsGtr(n)?GTB:''}</button><div class="nlabel">${inf.t}</div></div>`; }).join('')}</div></div>`; }).join('')}
    <div class="card" style="text-align:center">🏆 Au bout du parcours : <b>niveau pro</b>. Continue !</div>`;
   bindTop(v); $('plib').addEventListener('click',()=>showTab('lib','path'));
   v.querySelectorAll('.node').forEach(b=>b.addEventListener('click',()=>{ const n=NODES[+b.dataset.n]; if(!nodeUnlocked(n)){ toast('Termine d’abord les étapes précédentes 🔒'); return; } nodeSheet(n); }));
 }
 function nodeSheet(n){ const inf=nodeInfo(n), done=nodeDone(n), g=n.a&&gameById(n.a);
   openSheet(inf.e+' '+inf.t,body=>{ const st=(n.t==='quiz'||n.t==='ear'||n.t==='mic')?stars(n.a,n.b):n.t==='timing'?stars('timing',n.b):-1;
-    body.innerHTML=`<div class="nsheet" style="--uc:${n.u.c}"><div class="bigi">${inf.e}</div><b style="font-size:19px">${inf.t}</b><p>${inf.s}</p>${st>=0?`<div class="st3">${[0,1,2].map(k=>`<span class="${k<st?'':'off'}">⭐</span>`).join('')}</div>`:''}${done?'<span class="pill2" style="color:var(--ok)">✓ Terminé</span>':''}
+    body.innerHTML=`<div class="nsheet" style="--uc:${n.u.c}"><div class="bigi">${inf.e}</div><b style="font-size:19px">${inf.t}</b><p>${inf.s}</p><span class="pill2" style="margin-bottom:6px">${needsGtr(n)?'🎸 Guitare nécessaire':'🛏️ Sans guitare'}</span>${st>=0?`<div class="st3">${[0,1,2].map(k=>`<span class="${k<st?'':'off'}">⭐</span>`).join('')}</div>`:''}${done?'<span class="pill2" style="color:var(--ok)">✓ Terminé</span>':''}
      <button class="big" id="ngo" style="width:100%;margin-top:6px">${done?'Rejouer':'Commencer'}</button>${g&&g.lesson&&n.t!=='lesson'?'<button class="big sec" id="nles" style="width:100%">📖 Revoir la leçon</button>':''}</div>`;
     $('ngo').addEventListener('click',()=>{ closeSheet(); startNode(n); }); const nl=$('nles'); if(nl) nl.addEventListener('click',()=>lessonSheet(g)); }); }
 function nodeCompleted(n,was){ if(was||!nodeDone(n)) return; const d=today(); d.nodes=(d.nodes||0)+1; G.rev[n.id]={t:Date.now(),r:0}; const gem=n.t==='boss'?60:n.t==='lesson'?10:8; G.gems+=gem; saveG(); checkQuests(); checkBadges();
@@ -2772,7 +2780,7 @@ function renderSeance(){ const v=$('v-seance'), s=seance(), firstLeft=s.steps.fi
     jam:['🎛️','Jam : '+JAM[s.steps[4].style].n,'Improvise 2 minutes sur la piste, avec la gamme indiquée.','3 min']};
   v.innerHTML=`<div class="top"><div class="me"><div class="hi"><b style="font-size:26px">Séance du jour</b><span>La routine des guitaristes qui progressent</span></div></div>${streakChip()}</div>
    <div class="card" style="font-size:13.5px;line-height:1.5"><b>Pourquoi cette routine ?</b><br><span class="mut">Les profs recommandent une pratique courte, régulière et ciblée : s’accorder, s’échauffer au métronome, apprendre une chose nouvelle, réviser, puis jouer pour le plaisir. 15-20 minutes par jour suffisent.</span></div>
-   ${s.steps.map((st,i)=>{ const d=D[st.k], done=!!s.done[st.k]; return `${i?'<div class="sline"></div>':''}<div class="sstep ${done?'done':''} ${firstLeft===st?'next':''}"><div class="n">${done?'✅':d[0]}</div><div class="t"><b>${d[1]}</b><span>${d[2]}</span><br><small>${d[3]}</small></div>${st.k==='tune'&&!done?'<button class="go" id="tunedone" style="background:var(--ok);color:#06210f;margin-right:6px">✓ Fait</button>':''}<button class="go" data-k="${st.k}">${done?'✓':'Go'}</button></div>`; }).join('')}
+   ${s.steps.map((st,i)=>{ const d=D[st.k], done=!!s.done[st.k]; return `${i?'<div class="sline"></div>':''}<div class="sstep ${done?'done':''} ${firstLeft===st?'next':''}"><div class="n">${done?'✅':d[0]}</div><div class="t"><b>${d[1]}${(['tune','warm','jam'].includes(st.k)||(st.k==='path'&&needsGtr(cn)))?GTB:''}</b><span>${d[2]}</span><br><small>${d[3]}</small></div>${st.k==='tune'&&!done?'<button class="go" id="tunedone" style="background:var(--ok);color:#06210f;margin-right:6px">✓ Fait</button>':''}<button class="go" data-k="${st.k}">${done?'✓':'Go'}</button></div>`; }).join('')}
    ${s.chest?'<div class="card" style="text-align:center">🎉 Séance terminée aujourd’hui. Reviens demain !</div>':'<div class="empty">Termine les 5 étapes pour ouvrir le coffre de la séance 🎁</div>'}`;
   bindTop(v);
   const td=$('tunedone'); if(td) td.addEventListener('click',()=>{ seanceMark('tune'); toast('Guitare accordée ✓'); renderSeance(); });
@@ -2785,11 +2793,11 @@ function renderSeance(){ const v=$('v-seance'), s=seance(), firstLeft=s.steps.fi
 
 /* ---------- PRATIQUE ---------- */
 function renderPractice(){ const v=$('v-practice');
-  const exc=(kind,id,o)=>{ const r=G.ex[id]||{}; const best=kind==='changes'?Math.max(0,...Object.values(G.chg||{}).map(x=>x.best||0)):r.best; return `<button class="excard" data-kind="${kind}" data-id="${id}"><div class="e">${o.e}</div><div class="t"><b>${o.n}</b><span>${o.cat||'Lick · La mineur'}</span></div><div class="r">${best?`<b>${best}</b><span>${kind==='changes'?'/ MIN':'BPM'}</span>`:'<b style="color:var(--muted)">›</b>'}</div></button>`; };
+  const exc=(kind,id,o)=>{ const r=G.ex[id]||{}; const best=kind==='changes'?Math.max(0,...Object.values(G.chg||{}).map(x=>x.best||0)):r.best; return `<button class="excard" data-kind="${kind}" data-id="${id}"><div class="e">${o.e}</div><div class="t"><b>${o.n}${GTB}</b><span>${o.cat||'Lick · La mineur'}</span></div><div class="r">${best?`<b>${best}</b><span>${kind==='changes'?'/ MIN':'BPM'}</span>`:'<b style="color:var(--muted)">›</b>'}</div></button>`; };
   v.innerHTML=`<div class="top"><div class="me"><div class="hi"><b style="font-size:26px">Pratique</b><span>Outils, exercices et licks</span></div></div>${gemChip()}</div>
-   <div class="grid2"><button class="tool" data-go="tuner" style="--tc:#3ddc84"><div class="e">🎸</div><b>Accordeur</b><span>Accorde ta guitare au micro</span></button><button class="tool" data-go="metro" style="--tc:#ff9f43"><div class="e">⏱️</div><b>Métronome</b><span>8 sons, speed trainer, défi timing</span></button>
-   <button class="tool" data-go="jam" style="--tc:#b56cff"><div class="e">🎛️</div><b>Jam</b><span>Pistes d’accompagnement pour improviser</span></button><button class="tool" data-go="timing" style="--tc:#3aa0ff"><div class="e">🎯</div><b>Défi timing</b><span>Ta précision rythmique à la ms</span></button></div>
-   <div class="sect">Exercices de technique</div>
+   <div class="grid2"><button class="tool" data-go="tuner" style="--tc:#3ddc84">${GTB}<div class="e">🎸</div><b>Accordeur</b><span>Accorde ta guitare au micro</span></button><button class="tool" data-go="metro" style="--tc:#ff9f43"><div class="e">⏱️</div><b>Métronome</b><span>8 sons, speed trainer, défi timing</span></button>
+   <button class="tool" data-go="jam" style="--tc:#b56cff">${GTB}<div class="e">🎛️</div><b>Jam</b><span>Pistes d’accompagnement pour improviser</span></button><button class="tool" data-go="timing" style="--tc:#3aa0ff"><div class="e">🎯</div><b>Défi timing</b><span>Ta précision rythmique à la ms</span></button></div>
+   <div class="legend-gt">🎸 = guitare en main · le Métronome et le Défi timing marchent sans guitare (tu tapes l’écran)</div><div class="sect">Exercices de technique</div>
    <div class="card rules" style="padding:12px 14px"><b>La méthode des pros</b> : commence à un tempo où tout est propre. Joue 3 fois sans faute, puis <b>+4 BPM</b>. Valide ton record : l’appli trace ta courbe de progrès.</div>
    ${Object.entries(EX).map(([id,o])=>exc(o.type==='changes'?'changes':'ex',id,o)).join('')}
    <div class="sect">Licks à apprendre</div>${Object.entries(LICKS).map(([id,o])=>exc('lick',id,o)).join('')}`;
@@ -2870,12 +2878,12 @@ function afterJam(st){ const s=seance(); if(s.steps[4]&&(G.jam[st]||0)>=120||((t
 /* ---------- BIBLIOTHÈQUE ---------- */
 function renderLib(){ const v=$('v-lib');
   const row=g=>{ const tot=g.levels.length*3, got=g.levels.reduce((a,L,i)=>a+stars(g.id,i),0);
-    return `<div class="game"><div class="gh"><div class="gi">${g.icon}</div><div class="gt"><b>${g.name}</b><span>${g.desc}</span></div><div class="gs">★ ${got}/${tot}</div></div>
+    return `<div class="game"><div class="gh"><div class="gi">${g.icon}</div><div class="gt"><b>${g.name}${g.kind==='mic'?GTB:''}</b><span>${g.desc}</span></div><div class="gs">★ ${got}/${tot}</div></div>
      <div class="lvls">${g.levels.map((L,i)=>{ const st=stars(g.id,i); return `<button class="lv-b ${L.ultra?'ultra':''}" data-g="${g.id}" data-l="${i}">${L.ultra?'ULTRA':i+1}<small>${[0,1,2].map(k=>`<span class="${k<st?'on':''}">★</span>`).join('')}</small></button>`; }).join('')}</div>
      <div class="gact">${g.lesson?`<button data-les="${g.id}">📖 Leçon</button>`:''}${g.kind!=='mic'?`<button data-spr="${g.id}">⚡ Sprint 60 s${G.best['sprint:'+g.id]?' · '+G.best['sprint:'+g.id]:''}</button>`:''}</div></div>`; };
   v.innerHTML=`<div class="vsub" style="margin:0 2px">Tout est accessible ici librement, en plus du parcours. Les étoiles gagnées ici comptent aussi dans le parcours.</div>
    <button class="mixbtn" id="lmix"><span class="e">🎲</span><span><b>Mix du jour</b><span>10 questions sur tes points faibles</span></span></button>
-   <div class="sect">Théorie</div>${THEORY.map(row).join('')}<div class="sect">Oreille</div>${EAR.map(row).join('')}<div class="sect">À la guitare (micro)</div>${MICG.map(row).join('')}`;
+   <div class="sect">Théorie · 🛏️ sans guitare</div>${THEORY.map(row).join('')}<div class="sect">Oreille · 🛏️ sans guitare</div>${EAR.map(row).join('')}<div class="sect">À la guitare (micro) ${GTB}</div>${MICG.map(row).join('')}`;
   $('lmix').addEventListener('click',()=>startSession(MIX,0,false));
   v.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>startSession(gameById(b.dataset.g),+b.dataset.l,false)));
   v.querySelectorAll('[data-les]').forEach(b=>b.addEventListener('click',()=>lessonSheet(gameById(b.dataset.les))));
@@ -3041,7 +3049,7 @@ function exTone(){ const id=EXV&&EXV.id; return (G.exTone&&G.exTone[id])||(EXV&&
   const r=await fetch('restore.json?v=1',{cache:'no-store'}); if(!r.ok) return; const j=await r.text();
   if(loadG(j)){ const s=JSON.stringify(G); localStorage.setItem(GSTORE,s); try{ await IDB2.set(s); }catch(e){} localStorage.setItem('restored-1209','1'); toast('Progression récupérée ✓'); setTimeout(()=>location.reload(),900); }
 }catch(e){} })();
-const APP_VERSION='2026-12-09.5';
+const APP_VERSION='2026-12-10.2';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}); if(!r.ok) return;
