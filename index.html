@@ -2011,7 +2011,7 @@ const lvlUnlocked=(g,li)=>G.free?true:(li===0?gameUnlocked(g):stars(g.id,li-1)>=
 const MIX={id:'mix',icon:'🎲',name:'Mix du jour',kind:'mix',levels:[{n:'Mix',gen(){
   const pool=[]; for(const g of [...THEORY,...EAR]) g.levels.forEach((L,li)=>{ if(lvlUnlocked(g,li)&&!L.ultra) pool.push({g,li,w:4-stars(g.id,li)}); });
   let s=pool.reduce((a,b)=>a+b.w,0), r=Math.random()*s, c=pool[0]; for(const p of pool){r-=p.w; if(r<=0){c=p;break;}}
-  const q=c.g.levels[c.li].gen(); q._kind=c.g.kind; q._gid=c.g.id; q._tag=c.g.icon+' '+c.g.name; return q; }}]};
+  const q=c.g.levels[c.li].gen(); q._kind=c.g.kind; q._gid=c.g.id; q._li=c.li; q._tag=c.g.icon+' '+c.g.name; return q; }}]};
 
 function startSession(game,li,sprint,opts){ ensureCtx(); opts=opts||{};
   closeSheet(); if(running) stopMic(); metroStop(); stopAll();
@@ -2115,13 +2115,13 @@ async function renderMic(A,q){
       s.misses++; const mm=$('mmiss').children; for(let k=0;k<s.misses&&k<3;k++) mm[k].classList.add('x'); sl.classList.add('bad'); setTimeout(()=>sl.classList.remove('bad'),350);
       $('mst').textContent=`${noteName(m)} : non, réessaie`; if(s.misses>=3) answer(false); } };
 }
-function record(key,ok,lb,gid){ if(key){ const it=G.items[key]||(G.items[key]={a:0,c:0}); it.a++; if(ok) it.c++; if(lb) it.lb=lb; }
+function record(key,ok,lb,gid,li){ if(key){ const it=G.items[key]||(G.items[key]={a:0,c:0}); it.a++; if(ok) it.c++; if(lb) it.lb=lb; if(gid) it.g=gid; if(li!=null&&li>=0) it.l=li; it.s=ok?(it.s||0)+1:0; if(!ok) it.w=1; }
   if(gid){ const a=G.acc[gid]||(G.acc[gid]={a:0,c:0}); a.a++; if(ok) a.c++; } }
 function answer(ok,why,btn){
   const s=SES; if(!s||s.answered) return; s.answered=true; clearTimeout(s.tl); const q=s.q;
   if(q.type==='mic'){ MIC.cb=null; }
   const kind=q._kind||s.g.kind, gid=q._gid||s.g.id, d=today(); s.i++;
-  record(q.key,ok,q.lb,gid); G.totals.n++; d.n++;
+  record(q.key,ok,q.lb,gid,q._li!=null?q._li:(s.g.kind!=='mix'?s.li:null)); G.totals.n++; d.n++;
   if(ok){ s.ok++; s.combo++; s.maxCombo=Math.max(s.maxCombo,s.combo); G.totals.ok++; d.ok++; if(kind==='ear') d.earOk++; if(kind==='theory') d.thOk++;
     const base=kind==='mic'?15:kind==='ear'?12:10, lvlB=s.li==='mix'?2:(typeof s.li==='number'?s.li*2:0), gain=Math.round((base+lvlB)*mult(s.combo)*(s.sprint?0.8:1)) + (q.type==='mic'&&s.misses===0?3:0);
     s.xp+=gain; addXP(gain); sfx(true); floatXP(gain,btn);
@@ -2703,13 +2703,14 @@ function renderHome(){ const v=$('v-home'), d=today(), pct=Math.min(1,d.xp/G.goa
   ${cn?`<button class="card cont" id="hnode" style="--uc:${cn.u.c}"><div class="ico">${nodeInfo(cn).e}</div><div class="tx"><small>UNITÉ ${cn.ui+1} · ${cn.u.name.toUpperCase()}</small><b>${nodeInfo(cn).t}${needsGtr(cn)?GTB:''}</b><span>${nodeInfo(cn).s}</span><div class="ubar"><i style="width:${unitProgress(cn.u).d/unitProgress(cn.u).t*100}%"></i></div></div><div class="arrow">›</div></button>`:'<div class="card">🏆 Tu as terminé tout le parcours !</div>'}
   <div class="card rowc"><div class="goalring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="var(--surface2)" stroke-width="7"/><circle cx="32" cy="32" r="27" fill="none" stroke="${pct>=1?'var(--ok)':'var(--accent)'}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg><b>${pct>=1?'✓':Math.round(pct*100)+'%'}</b></div><div style="flex:1"><b style="font-size:16px">Objectif du jour</b><div class="mut" style="font-size:13px;margin-top:2px">${d.xp} / ${G.goal} XP · ${Math.round((d.sec||0)/60)} min de pratique</div><div class="mut" style="font-size:12px;margin-top:4px">${(G.boost||0)>Date.now()?'⚡ Double XP actif':pct>=1?'Flamme gagnée pour aujourd’hui 🔥':'Atteins l’objectif pour garder ta flamme'}</div></div></div>
   ${wn.length?`<button class="card cont" id="hrev" style="--uc:#7a8cff"><div class="ico">🔧</div><div class="tx"><small>RÉVISION</small><b>${wn.length} compétence${wn.length>1?'s':''} à réviser</b><span>Le cerveau oublie : une petite révision les remet à neuf.</span></div><div class="arrow">›</div></button>`:''}
+  ${weakCard()}
   ${questsCard()}
   <button class="card league" id="hlg" style="--lc:${lg.L[3]};text-align:left;width:100%"><div class="lb">${lg.L[2]}</div><div style="flex:1"><b>Ligue ${lg.L[1]}</b><br><span>${wk} XP cette semaine${lg.next?` · encore ${lg.next[0]-wk} XP pour ${lg.next[1]}`:' · ligue maximale !'}</span><div class="ubar" style="--uc:${lg.L[3]}"><i style="width:${lg.next?Math.min(100,(wk-lg.L[0])/(lg.next[0]-lg.L[0])*100):100}%"></i></div></div></button>
   <div class="sect">Lick du jour</div>
   <button class="excard" id="hlick"><div class="e">${L.e}</div><div class="t"><b>${L.n}${GTB}</b><span>${L.desc.slice(0,70)}…</span></div><div class="r">${G.ex[lick]&&G.ex[lick].best?`<b>${G.ex[lick].best}</b><span>BPM</span>`:'<b>▶</b>'}</div></button>
   <div class="card tipc"><div class="e">${tip[0]}</div><div><b>Le conseil du jour</b><br>${tip[1]}</div></div>`;
   bindTop(v); $('hgo').addEventListener('click',()=>showTab('seance')); const hn=$('hnode'); if(hn) hn.addEventListener('click',()=>nodeSheet(cn));
-  const hr=$('hrev'); if(hr) hr.addEventListener('click',startReview); $('hlg').addEventListener('click',leagueSheet); $('hlick').addEventListener('click',()=>openEx('lick',lick,'home'));
+  const hr=$('hrev'); if(hr) hr.addEventListener('click',startReview); $('hweak').addEventListener('click',weakSheet); $('hlg').addEventListener('click',leagueSheet); $('hlick').addEventListener('click',()=>openEx('lick',lick,'home'));
 }
 function leagueSheet(){ openSheet('🏆 Ligues',body=>{ const wk=weekXP(), lg=league(); body.innerHTML=`<p class="mut" style="margin:0 0 10px">Chaque semaine (du lundi au dimanche), ton XP te fait monter de ligue. Lundi, tout repart à zéro : à toi de faire mieux que la semaine dernière.</p>
   ${LEAGUES.map((l,i)=>`<div class="shopit" style="${i===lg.i?'border-color:'+l[3]:''}"><div class="e">${l[2]}</div><div class="t"><b>${l[1]}</b><span>dès ${l[0]} XP / semaine</span></div>${i===lg.i?'<span class="pill2" style="color:var(--text)">Toi : '+wk+'</span>':i<lg.i?'✓':''}</div>`).join('')}`; }); }
@@ -2745,9 +2746,38 @@ function startNode(n){ const was=nodeDone(n), g=n.a&&gameById(n.a), cb=()=>nodeC
     case 'chest': G.nd[n.id]=Date.now(); saveG(); cb(); return openChest('Coffre du parcours','node');
     case 'boss': return startSession(bossGame(n.u),0,false,{n:12,noStars:true,pass:9,onDone:r=>{ if(r.ok>=9){ G.nd[n.id]=Date.now(); saveG(); cb(); setTimeout(()=>openChest('Coffre du champion','boss'),900); } }}); } }
 let WAS_TIMING=null, JAMNODE=null, JAMSTYLE='blues';
-function bossGame(u){ const pool=u.nodes.filter(n=>['quiz','ear'].includes(n.t)); return {id:'boss',icon:'👑',name:'Défi · '+u.name,kind:'mix',levels:[{n:'Boss',gen(){ const n=pick(pool), g=gameById(n.a); const q=g.levels[n.b].gen(); q._kind=g.kind; q._gid=g.id; q._tag=g.icon+' '+g.name; return q; }}]}; }
+function bossGame(u){ const pool=u.nodes.filter(n=>['quiz','ear'].includes(n.t)); return {id:'boss',icon:'👑',name:'Défi · '+u.name,kind:'mix',levels:[{n:'Boss',gen(){ const n=pick(pool), g=gameById(n.a); const q=g.levels[n.b].gen(); q._kind=g.kind; q._gid=g.id; q._li=n.b; q._tag=g.icon+' '+g.name; return q; }}]}; }
+
+/* ---------- 🎯 POINTS FAIBLES : toute question ratée reste ici jusqu'à 10 bonnes réponses d'affilée ---------- */
+const WEAKN=10;
+function weakMigrate(){ if(G.mig4) return; Object.values(G.items||{}).forEach(it=>{ if(it.a&&it.c<it.a&&it.w==null){ it.w=1; it.s=0; } }); G.mig4=1; saveG(); }
+let KEYMAP=null; // clé de question -> [jeu, niveau] (pour les anciennes réponses sans origine)
+function keyMap(){ if(KEYMAP) return KEYMAP; KEYMAP={exact:{},pre:{}};
+  [...THEORY,...EAR].forEach(g=>g.levels.forEach((L,li)=>{ for(let k=0;k<50;k++){ let q; try{ q=L.gen(); }catch(e){ break; } if(!q||!q.key) continue;
+    if(!KEYMAP.exact[q.key]) KEYMAP.exact[q.key]=[g.id,li]; const p=q.key.split(':')[0]; if(!KEYMAP.pre[p]) KEYMAP.pre[p]=[g.id,li]; } }));
+  return KEYMAP; }
+function weakOrigin(key,it){ if(it.g&&it.l!=null){ const g=gameById(it.g); if(g&&g.kind!=='mic'&&g.levels[it.l]) return [g,it.l]; }
+  if(it.g&&gameById(it.g)&&gameById(it.g).kind==='mic') return null;
+  const m=keyMap(), o=m.exact[key]||m.pre[key.split(':')[0]]; if(!o) return null; const g=gameById(o[0]); return g&&g.kind!=='mic'?[g,o[1]]:null; }
+function weakList(){ weakMigrate(); const out=[]; for(const [k,it] of Object.entries(G.items||{})){ if(!it.w||(it.s||0)>=WEAKN) continue; const o=weakOrigin(k,it); if(!o) continue;
+    out.push({k,it,g:o[0],l:o[1],lb:it.lb||(o[0].name+' · niveau '+(o[1]+1)),s:it.s||0,pct:it.a?Math.round(it.c/it.a*100):0}); }
+  return out.sort((a,b)=>a.s-b.s||a.pct-b.pct); }
+function startWeak(){ const W=weakList(); if(!W.length){ toast('Aucun point faible pour l’instant 🎉'); return; }
+  const WG={id:'weak',icon:'🎯',name:'Points faibles',kind:'mix',levels:[{n:'Points faibles',gen(){ const L=weakList(); const pool=L.length?L:W;
+    let tot=pool.reduce((a,x)=>a+(WEAKN-x.s+2),0), r=Math.random()*tot, c=pool[0]; for(const x of pool){ r-=WEAKN-x.s+2; if(r<=0){ c=x; break; } }
+    let q=null; for(let k=0;k<30;k++){ let t; try{ t=c.g.levels[c.l].gen(); }catch(e){ continue; } q=t; if(t.key===c.k) break; }
+    q._kind=c.g.kind; q._gid=c.g.id; q._li=c.l; q._tag='🎯 '+(c.it.lb||c.g.name); return q; }}]};
+  startSession(WG,0,false,{n:15,noStars:true}); }
+function weakSheet(){ const W=weakList();
+  openSheet('🎯 Mes points faibles',body=>{
+    body.innerHTML=`<p class="mut" style="font-size:13.5px;line-height:1.5;margin:0 0 10px">Chaque question ratée arrive ici et <b>reste</b> jusqu’à ce que tu y répondes juste <b>${WEAKN} fois d’affilée</b> (même sur plusieurs jours). Une erreur remet le compteur à 0. 🛏️ Tout se fait sans guitare.</p>
+     ${W.length?`<button class="big" id="wgo" style="width:100%;margin-bottom:12px">Lancer 15 questions mélangées</button>
+     ${W.slice(0,40).map(x=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line)"><div style="font-size:20px">${x.g.icon}</div><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(x.lb)}</b><div class="ubar" style="--uc:var(--ok);margin-top:5px"><i style="width:${x.s/WEAKN*100}%"></i></div></div><div style="font-size:13px;font-weight:800;color:${x.s?'var(--ok)':'var(--muted)'}">${x.s}/${WEAKN}</div></div>`).join('')}
+     ${W.length>40?`<p class="mut" style="font-size:12.5px">+ ${W.length-40} autres</p>`:''}`:'<div class="card" style="text-align:center">Aucun point faible pour l’instant 🎉<br><span class="mut">Dès que tu rates une question, elle apparaîtra ici.</span></div>'}`;
+    const b=$('wgo'); if(b) b.addEventListener('click',()=>{ closeSheet(); startWeak(); }); }); }
+function weakCard(){ const W=weakList(); return `<button class="card cont" id="hweak" style="--uc:#ff5c7a"><div class="ico">🎯</div><div class="tx"><small>POINTS FAIBLES · 🛏️ SANS GUITARE</small><b>${W.length?W.length+' point'+(W.length>1?'s':'')+' faible'+(W.length>1?'s':'')+' à travailler':'Aucun point faible 🎉'}</b><span>${W.length?'Questions mélangées sur tout ce que tu as raté. Chacun part après 10 bonnes réponses d’affilée.':'Toute question ratée viendra ici.'}</span></div><div class="arrow">›</div></button>`; }
 function startReview(){ const wn=weakNodes().slice(0,6); const pool=wn.length?wn:NODES.filter(n=>['quiz','ear'].includes(n.t)&&nodeDone(n)); if(!pool.length){ toast('Rien à réviser pour l’instant : avance dans le parcours !'); return; }
-  const RV={id:'review',icon:'🔧',name:'Révision',kind:'mix',levels:[{n:'Révision',gen(){ const n=pick(pool), g=gameById(n.a); const q=g.levels[n.b].gen(); q._kind=g.kind; q._gid=g.id; q._tag='🔧 '+g.name; return q; }}]};
+  const RV={id:'review',icon:'🔧',name:'Révision',kind:'mix',levels:[{n:'Révision',gen(){ const n=pick(pool), g=gameById(n.a); const q=g.levels[n.b].gen(); q._kind=g.kind; q._gid=g.id; q._li=n.b; q._tag='🔧 '+g.name; return q; }}]};
   startSession(RV,0,false,{n:10,noStars:true,onDone:r=>{ if(r.ok>=6){ pool.forEach(n=>{ const x=G.rev[n.id]||{r:0}; G.rev[n.id]={t:Date.now(),r:(x.r||0)+1}; }); G.gems+=10; saveG(); } seanceMark('review'); }}); }
 
 /* ---------- leçon en cartes ---------- */
@@ -2882,9 +2912,10 @@ function renderLib(){ const v=$('v-lib');
      <div class="lvls">${g.levels.map((L,i)=>{ const st=stars(g.id,i); return `<button class="lv-b ${L.ultra?'ultra':''}" data-g="${g.id}" data-l="${i}">${L.ultra?'ULTRA':i+1}<small>${[0,1,2].map(k=>`<span class="${k<st?'on':''}">★</span>`).join('')}</small></button>`; }).join('')}</div>
      <div class="gact">${g.lesson?`<button data-les="${g.id}">📖 Leçon</button>`:''}${g.kind!=='mic'?`<button data-spr="${g.id}">⚡ Sprint 60 s${G.best['sprint:'+g.id]?' · '+G.best['sprint:'+g.id]:''}</button>`:''}</div></div>`; };
   v.innerHTML=`<div class="vsub" style="margin:0 2px">Tout est accessible ici librement, en plus du parcours. Les étoiles gagnées ici comptent aussi dans le parcours.</div>
+   <button class="mixbtn" id="lweak"><span class="e">🎯</span><span><b>Points faibles</b><span>Tout ce que tu as raté, jusqu’à 10 bonnes d’affilée</span></span></button>
    <button class="mixbtn" id="lmix"><span class="e">🎲</span><span><b>Mix du jour</b><span>10 questions sur tes points faibles</span></span></button>
    <div class="sect">Théorie · 🛏️ sans guitare</div>${THEORY.map(row).join('')}<div class="sect">Oreille · 🛏️ sans guitare</div>${EAR.map(row).join('')}<div class="sect">À la guitare (micro) ${GTB}</div>${MICG.map(row).join('')}`;
-  $('lmix').addEventListener('click',()=>startSession(MIX,0,false));
+  $('lmix').addEventListener('click',()=>startSession(MIX,0,false)); $('lweak').addEventListener('click',weakSheet);
   v.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>startSession(gameById(b.dataset.g),+b.dataset.l,false)));
   v.querySelectorAll('[data-les]').forEach(b=>b.addEventListener('click',()=>lessonSheet(gameById(b.dataset.les))));
   v.querySelectorAll('[data-spr]').forEach(b=>b.addEventListener('click',()=>{ const g=gameById(b.dataset.spr); let li=0; g.levels.forEach((L,i)=>{ if(stars(g.id,i)>=1&&!L.ultra) li=Math.min(i+1,g.levels.length-1); }); if(g.levels[li].ultra) li--; startSession(g,Math.max(0,li),true); })); }
@@ -3049,7 +3080,7 @@ function exTone(){ const id=EXV&&EXV.id; return (G.exTone&&G.exTone[id])||(EXV&&
   const r=await fetch('restore.json?v=1',{cache:'no-store'}); if(!r.ok) return; const j=await r.text();
   if(loadG(j)){ const s=JSON.stringify(G); localStorage.setItem(GSTORE,s); try{ await IDB2.set(s); }catch(e){} localStorage.setItem('restored-1209','1'); toast('Progression récupérée ✓'); setTimeout(()=>location.reload(),900); }
 }catch(e){} })();
-const APP_VERSION='2026-12-10.2';
+const APP_VERSION='2026-12-10.5';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}); if(!r.ok) return;
