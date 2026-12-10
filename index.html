@@ -1599,9 +1599,9 @@ const EAR=[
 {id:'degE',icon:'🎯',name:'Degrés',desc:'Situer une note dans la tonalité',kind:'ear',
  levels:[{n:'1',set:[0,4,7]},{n:'2',set:DIAT},{n:'3',set:DIAT,oct:true},{n:'4',set:CHRO},{n:'ULTRA',set:CHRO,oct:true,once:true,ultra:true}]
   .map(L=>Object.assign(L,{gen(){ const tonic=43+rnd(18), d=pickW(L.set,x=>'edeg:'+x), oc=L.oct?pick([-12,0,12]):0; let m=tonic+d+oc; if(m<40) m+=12; if(m>86) m-=12;
-    const mk=n=>()=>{stopAll(); let t=cadence(tonic,AT())+0.6; tone(n,t,1.6,0.8);};
-    return {type:'choice',prompt:`La note seule, c’est quel degré ?<small>4 accords posent la tonalité (le « 1 » = la note de la maison). Petit silence, puis UNE note seule : c’est elle qu’il faut situer.</small>`,answer:DEGL[d],choices:L.set.map(x=>DEGL[x]),play:mk(m),once:L.once,cols:L.set.length>8?4:3,
-      sx:tonic+'.'+m,preview:c=>{const x=DEGL.indexOf(c); if(x>=0){stopAll(); tone(tonic+x+oc,AT(),1.3,0.6);}},explain:`La note seule était le <b>${DEGL[d]}</b> de la gamme. Les 4 accords ne servent qu’à poser la « maison » (le 1). Astuce : chante do-ré-mi… depuis la maison jusqu’à retomber sur la note. Touche une réponse pour l’entendre.`,key:'edeg:'+d,lb:'Oreille : degré '+DEGL[d]}; }}))},
+    const mk=n=>()=>{stopAll(); let t=cadence(tonic,AT()); tone(n,t,1.4,0.6);};
+    return {type:'choice',prompt:`Quel degré ?<small>Une cadence installe la tonalité, puis une note</small>`,answer:DEGL[d],choices:L.set.map(x=>DEGL[x]),play:mk(m),once:L.once,cols:L.set.length>8?4:3,
+      sx:tonic+'.'+m,preview:c=>{const x=DEGL.indexOf(c); if(x>=0){stopAll(); tone(tonic+x+oc,AT(),1.3,0.6);}},explain:`C’était le <b>${DEGL[d]}</b>. Astuce : chante la gamme depuis la tonique jusqu’à retrouver la note.`,key:'edeg:'+d,lb:'Oreille : degré '+DEGL[d]}; }}))},
 {id:'melE',icon:'🎶',name:'Mélodies',desc:'Dictée : retrouve chaque note',kind:'ear',qn:8,
  levels:[{n:'1',len:3,set:[0,2,4,5,7],first:true},{n:'2',len:4,set:DIAT,first:true},{n:'3',len:5,set:DIAT},{n:'4',len:5,set:CHRO},{n:'ULTRA',len:7,set:CHRO,fast:true,once:true,ultra:true}]
   .map(L=>Object.assign(L,{gen(){ const tonic=43+rnd(20); let cur=L.first?0:pick(L.set); const seq=[cur];
@@ -3049,7 +3049,7 @@ function exTone(){ const id=EXV&&EXV.id; return (G.exTone&&G.exTone[id])||(EXV&&
   const r=await fetch('restore.json?v=1',{cache:'no-store'}); if(!r.ok) return; const j=await r.text();
   if(loadG(j)){ const s=JSON.stringify(G); localStorage.setItem(GSTORE,s); try{ await IDB2.set(s); }catch(e){} localStorage.setItem('restored-1209','1'); toast('Progression récupérée ✓'); setTimeout(()=>location.reload(),900); }
 }catch(e){} })();
-const APP_VERSION='2026-12-10.3';
+const APP_VERSION='2026-12-10.2';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}); if(!r.ok) return;
