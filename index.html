@@ -436,6 +436,7 @@ body.sub #subbar{display:flex}
 .node .gtb{position:absolute;top:-6px;right:-8px;margin:0;width:26px;height:26px;font-size:14px}
 .tool .gtb{position:absolute;top:10px;right:10px;margin:0}
 .legend-gt{font-size:12.5px;color:var(--muted);margin:2px 4px 8px}
+.carte-r{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:11px 12px;margin:0 0 8px}.carte-r .ci{font-size:24px;width:34px;text-align:center}.carte-r .ct{flex:1;display:flex;flex-direction:column;gap:2px}.carte-r .ct b{font-size:15px}.carte-r .ct small{color:var(--muted);font-size:12.5px}.carte-r .ca{color:var(--muted);font-size:20px}
 .nw{display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
 .nw.curw{margin-top:34px}
 .node{width:74px;height:70px;border-radius:50%;display:grid;place-items:center;font-size:30px;background:var(--uc);box-shadow:0 7px 0 color-mix(in srgb,var(--uc) 55%,#000);transition:transform .1s;position:relative}
@@ -2723,13 +2724,14 @@ function renderHome(){ const v=$('v-home'), d=today(), pct=Math.min(1,d.xp/G.goa
   <div class="card rowc"><div class="goalring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="var(--surface2)" stroke-width="7"/><circle cx="32" cy="32" r="27" fill="none" stroke="${pct>=1?'var(--ok)':'var(--accent)'}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg><b>${pct>=1?'✓':Math.round(pct*100)+'%'}</b></div><div style="flex:1"><b style="font-size:16px">Objectif du jour</b><div class="mut" style="font-size:13px;margin-top:2px">${d.xp} / ${G.goal} XP · ${Math.round((d.sec||0)/60)} min de pratique</div><div class="mut" style="font-size:12px;margin-top:4px">${(G.boost||0)>Date.now()?'⚡ Double XP actif':pct>=1?'Flamme gagnée pour aujourd’hui 🔥':'Atteins l’objectif pour garder ta flamme'}</div></div></div>
   ${wn.length?`<button class="card cont" id="hrev" style="--uc:#7a8cff"><div class="ico">🔧</div><div class="tx"><small>RÉVISION</small><b>${wn.length} compétence${wn.length>1?'s':''} à réviser</b><span>Le cerveau oublie : une petite révision les remet à neuf.</span></div><div class="arrow">›</div></button>`:''}
   ${weakCard()}
+  <button class="card cont" id="hcarte" style="--uc:#f2a541"><div class="ico">🎯</div><div class="tx"><small>À LA CARTE</small><b>S’entraîner sur un thème précis</b><span>Oreille absolue, intervalles, accords, manche… tu choisis.</span></div><div class="arrow">›</div></button>
   ${questsCard()}
   <button class="card league" id="hlg" style="--lc:${lg.L[3]};text-align:left;width:100%"><div class="lb">${lg.L[2]}</div><div style="flex:1"><b>Ligue ${lg.L[1]}</b><br><span>${wk} XP cette semaine${lg.next?` · encore ${lg.next[0]-wk} XP pour ${lg.next[1]}`:' · ligue maximale !'}</span><div class="ubar" style="--uc:${lg.L[3]}"><i style="width:${lg.next?Math.min(100,(wk-lg.L[0])/(lg.next[0]-lg.L[0])*100):100}%"></i></div></div></button>
   <div class="sect">Lick du jour</div>
   <button class="excard" id="hlick"><div class="e">${L.e}</div><div class="t"><b>${L.n}${GTB}</b><span>${L.desc.slice(0,70)}…</span></div><div class="r">${G.ex[lick]&&G.ex[lick].best?`<b>${G.ex[lick].best}</b><span>BPM</span>`:'<b>▶</b>'}</div></button>
   <div class="card tipc"><div class="e">${tip[0]}</div><div><b>Le conseil du jour</b><br>${tip[1]}</div></div>`;
   bindTop(v); $('hgo').addEventListener('click',()=>showTab('seance')); const hn=$('hnode'); if(hn) hn.addEventListener('click',()=>nodeSheet(cn));
-  const hr=$('hrev'); if(hr) hr.addEventListener('click',startReview); $('hweak').addEventListener('click',weakSheet); $('hlg').addEventListener('click',leagueSheet); $('hlick').addEventListener('click',()=>openEx('lick',lick,'home'));
+  const hr=$('hrev'); if(hr) hr.addEventListener('click',startReview); $('hweak').addEventListener('click',weakSheet); $('hcarte').addEventListener('click',()=>carteSheet()); $('hlg').addEventListener('click',leagueSheet); $('hlick').addEventListener('click',()=>openEx('lick',lick,'home'));
 }
 function leagueSheet(){ openSheet('🏆 Ligues',body=>{ const wk=weekXP(), lg=league(); body.innerHTML=`<p class="mut" style="margin:0 0 10px">Chaque semaine (du lundi au dimanche), ton XP te fait monter de ligue. Lundi, tout repart à zéro : à toi de faire mieux que la semaine dernière.</p>
   ${LEAGUES.map((l,i)=>`<div class="shopit" style="${i===lg.i?'border-color:'+l[3]:''}"><div class="e">${l[2]}</div><div class="t"><b>${l[1]}</b><span>dès ${l[0]} XP / semaine</span></div>${i===lg.i?'<span class="pill2" style="color:var(--text)">Toi : '+wk+'</span>':i<lg.i?'✓':''}</div>`).join('')}`; }); }
@@ -2795,6 +2797,28 @@ function weakSheet(){ const W=weakList();
      ${W.length>40?`<p class="mut" style="font-size:12.5px">+ ${W.length-40} autres</p>`:''}`:'<div class="card" style="text-align:center">Aucun point faible pour l’instant 🎉<br><span class="mut">Dès que tu rates une question, elle apparaîtra ici.</span></div>'}`;
     const b=$('wgo'); if(b) b.addEventListener('click',()=>{ closeSheet(); startWeak(); }); }); }
 function weakCard(){ const W=weakList(); return `<button class="card cont" id="hweak" style="--uc:#ff5c7a"><div class="ico">🎯</div><div class="tx"><small>POINTS FAIBLES · 🛏️ SANS GUITARE</small><b>${W.length?W.length+' point'+(W.length>1?'s':'')+' faible'+(W.length>1?'s':'')+' à travailler':'Aucun point faible 🎉'}</b><span>${W.length?'Questions mélangées sur tout ce que tu as raté. Chacun part après 10 bonnes réponses d’affilée.':'Toute question ratée viendra ici.'}</span></div><div class="arrow">›</div></button>`; }
+
+/* ---------- 🎯 ENTRAÎNEMENT À LA CARTE : choisir un thème précis, puis un niveau ---------- */
+const CARTE_SUB={ivE:'Oreille relative · l’écart entre 2 notes',abs:'Oreille absolue · une note seule, tu dis laquelle',chE:'Reconnaître le type d’accord : majeur, mineur, 7…',degE:'Situer une note dans la tonalité',melE:'Dictée : retrouve une petite mélodie',scE:'Reconnaître la couleur d’une gamme',progE:'Reconnaître une suite d’accords'};
+function carteSheet(gid){
+  openSheet(gid?'🎯 '+gameById(gid).name:'🎯 S’entraîner à la carte',body=>{
+    if(!gid){
+      const row=g=>`<button class="carte-r" data-c="${g.id}"><span class="ci">${g.icon}</span><span class="ct"><b>${g.name}${g.kind==='mic'?GTB:''}</b><small>${CARTE_SUB[g.id]||g.desc}</small></span><span class="ca">›</span></button>`;
+      body.innerHTML=`<p class="mut" style="font-size:13.5px;margin:0 0 6px">Choisis exactement ce que tu veux travailler, puis le niveau.</p>
+        <div class="sect">👂 Oreille · 🛏️ sans guitare</div>${EAR.map(row).join('')}
+        <div class="sect">📘 Théorie · 🛏️ sans guitare</div>${THEORY.map(row).join('')}
+        <div class="sect">🎸 À la guitare (micro)</div>${MICG.map(row).join('')}`;
+      body.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>carteSheet(b.dataset.c)));
+      return;
+    }
+    const g=gameById(gid);
+    body.innerHTML=`<p class="mut" style="font-size:13.5px;margin:0 0 10px">${CARTE_SUB[g.id]||g.desc}. Tous les niveaux sont ouverts ici. Une série = 20 questions.</p>
+      <div class="lvls" style="flex-wrap:wrap">${g.levels.map((L,i)=>{ const st=stars(g.id,i); return `<button class="lv-b ${L.ultra?'ultra':''}" data-l="${i}">${L.ultra?'ULTRA':'Niv. '+(i+1)}<small>${[0,1,2].map(k=>`<span class="${k<st?'on':''}">★</span>`).join('')}</small></button>`; }).join('')}</div>
+      ${g.lesson?'<button class="big sec" id="cles" style="width:100%;margin-top:12px">📖 Revoir la leçon</button>':''}
+      <button class="big sec" id="cback" style="width:100%;margin-top:8px">‹ Autres thèmes</button>`;
+    body.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>{ closeSheet(); startSession(g,+b.dataset.l,false,{n:20}); }));
+    const cl=$('cles'); if(cl) cl.addEventListener('click',()=>lessonSheet(g)); $('cback').addEventListener('click',()=>carteSheet());
+  }); }
 function startReview(){ const wn=weakNodes().slice(0,6); const pool=wn.length?wn:NODES.filter(n=>['quiz','ear'].includes(n.t)&&nodeDone(n)); if(!pool.length){ toast('Rien à réviser pour l’instant : avance dans le parcours !'); return; }
   const RV={id:'review',icon:'🔧',name:'Révision',kind:'mix',levels:[{n:'Révision',gen(){ const n=pick(pool), g=gameById(n.a); const q=g.levels[n.b].gen(); q._kind=g.kind; q._gid=g.id; q._li=n.b; q._tag='🔧 '+g.name; return q; }}]};
   startSession(RV,0,false,{n:10,noStars:true,onDone:r=>{ if(r.ok>=6){ pool.forEach(n=>{ const x=G.rev[n.id]||{r:0}; G.rev[n.id]={t:Date.now(),r:(x.r||0)+1}; }); G.gems+=10; saveG(); } seanceMark('review'); }}); }
@@ -2844,13 +2868,14 @@ function renderSeance(){ const v=$('v-seance'), s=seance(), firstLeft=s.steps.fi
 function renderPractice(){ const v=$('v-practice');
   const exc=(kind,id,o)=>{ const r=G.ex[id]||{}; const best=kind==='changes'?Math.max(0,...Object.values(G.chg||{}).map(x=>x.best||0)):r.best; return `<button class="excard" data-kind="${kind}" data-id="${id}"><div class="e">${o.e}</div><div class="t"><b>${o.n}${GTB}</b><span>${o.cat||'Lick · La mineur'}</span></div><div class="r">${best?`<b>${best}</b><span>${kind==='changes'?'/ MIN':'BPM'}</span>`:'<b style="color:var(--muted)">›</b>'}</div></button>`; };
   v.innerHTML=`<div class="top"><div class="me"><div class="hi"><b style="font-size:26px">Pratique</b><span>Outils, exercices et licks</span></div></div>${gemChip()}</div>
+   <button class="mixbtn" id="pcarte" style="width:100%;margin-bottom:12px"><span class="e" style="font-size:26px">🎯</span><span><b>S’entraîner à la carte</b><br><span style="font-size:13px">Choisis un thème précis : oreille absolue, intervalles, manche…</span></span></button>
    <div class="grid2"><button class="tool" data-go="tuner" style="--tc:#3ddc84">${GTB}<div class="e">🎸</div><b>Accordeur</b><span>Accorde ta guitare au micro</span></button><button class="tool" data-go="metro" style="--tc:#ff9f43"><div class="e">⏱️</div><b>Métronome</b><span>8 sons, speed trainer, défi timing</span></button>
    <button class="tool" data-go="jam" style="--tc:#b56cff">${GTB}<div class="e">🎛️</div><b>Jam</b><span>Pistes d’accompagnement pour improviser</span></button><button class="tool" data-go="timing" style="--tc:#3aa0ff"><div class="e">🎯</div><b>Défi timing</b><span>Ta précision rythmique à la ms</span></button></div>
    <div class="legend-gt">🎸 = guitare en main · le Métronome et le Défi timing marchent sans guitare (tu tapes l’écran)</div><div class="sect">Exercices de technique</div>
    <div class="card rules" style="padding:12px 14px"><b>La méthode des pros</b> : commence à un tempo où tout est propre. Joue 3 fois sans faute, puis <b>+4 BPM</b>. Valide ton record : l’appli trace ta courbe de progrès.</div>
    ${Object.entries(EX).map(([id,o])=>exc(o.type==='changes'?'changes':'ex',id,o)).join('')}
    <div class="sect">Licks à apprendre</div>${Object.entries(LICKS).map(([id,o])=>exc('lick',id,o)).join('')}`;
-  bindTop(v); v.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{ const g=b.dataset.go; if(g==='timing'){ showTab('metro'); setTimeout(()=>{ const c=document.querySelector('#v-metro .game'); if(c) c.scrollIntoView({block:'center'}); },80); } else { if(g==='jam'){JAMNODE=null;} showTab(g,'practice'); } }));
+  bindTop(v); $('pcarte').addEventListener('click',()=>carteSheet()); v.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{ const g=b.dataset.go; if(g==='timing'){ showTab('metro'); setTimeout(()=>{ const c=document.querySelector('#v-metro .game'); if(c) c.scrollIntoView({block:'center'}); },80); } else { if(g==='jam'){JAMNODE=null;} showTab(g,'practice'); } }));
   v.querySelectorAll('.excard').forEach(b=>b.addEventListener('click',()=>openEx(b.dataset.kind,b.dataset.id,'practice'))); }
 
 /* ---------- EXERCICE / LICK ---------- */
@@ -3099,7 +3124,7 @@ function exTone(){ const id=EXV&&EXV.id; return (G.exTone&&G.exTone[id])||(EXV&&
   const r=await fetch('restore.json?v=1',{cache:'no-store'}); if(!r.ok) return; const j=await r.text();
   if(loadG(j)){ const s=JSON.stringify(G); localStorage.setItem(GSTORE,s); try{ await IDB2.set(s); }catch(e){} localStorage.setItem('restored-1209','1'); toast('Progression récupérée ✓'); setTimeout(()=>location.reload(),900); }
 }catch(e){} })();
-const APP_VERSION='2026-12-10.9';
+const APP_VERSION='2026-12-10.10';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}); if(!r.ok) return;
